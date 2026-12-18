@@ -1277,7 +1277,7 @@ body {
     <div id="lobbyAdminPanel" class="setup-card hidden" style="border:2px solid var(--accent);">
       <div class="field-head" style="margin-bottom:2px;">
         <span>🔒 리치 관리자 · 1:1 방 (<span id="queueCountText">1</span>개)</span>
-        <span id="adminOnlineCount" class="proto-pill">👥 접속자 1 / 10</span>
+        <span id="adminOnlineCount" class="proto-pill">👥 접속자 1 / 100</span>
       </div>
       <form id="broadcastForm" style="display:flex;gap:6px;margin-bottom:4px;align-items:center;">
         <input id="broadcastInput" class="text-input" type="text" placeholder="📢 모든 회원에게 동시에 보낼 리치 메시지..." style="min-height:40px;font-size:13.5px;" autocomplete="off">
@@ -1331,7 +1331,7 @@ body {
     <!-- 리치 관리자 전용 바: 일반 접속자에게는 보이지 않으며 관리자 본인 IP는 비공개 -->
     <div id="adminBar" class="admin-bar hidden">
       <div>
-        <div>🔒 리치 관리자 · <span id="adminChatOnline">접속자 1/10</span></div>
+        <div>🔒 리치 관리자 · <span id="adminChatOnline">접속자 1/100</span></div>
         <div id="adminIpText" class="admin-ip">상대방 IP: 확인 중 (내 IP 비공개)</div>
       </div>
       <div class="admin-actions">
@@ -2057,18 +2057,15 @@ async function sbLoadMessages(roomId, forceRender = false) {
       } catch {}
     }
   }
-  const sigRows = rows.filter(r => r.role === 'voice_sig');
-  if (sigRows.length > 0) {
-    const latestSig = sigRows[sigRows.length - 1];
-    if (latestSig.id > lastVoiceSigId) {
-      lastVoiceSigId = latestSig.id;
-      try {
-        const vPayload = JSON.parse(latestSig.text || '{}');
-        if (vPayload.fromRole !== getMyChatRole() && typeof handleVoiceSignal === 'function') {
-          handleVoiceSignal(vPayload);
-        }
-      } catch {}
-    }
+  const sigRows = rows.filter(r => r.role === 'voice_sig' && r.id > lastVoiceSigId);
+  for (const sigRow of sigRows) {
+    lastVoiceSigId = sigRow.id;
+    try {
+      const vPayload = JSON.parse(sigRow.text || '{}');
+      if (vPayload.fromRole !== getMyChatRole() && typeof handleVoiceSignal === 'function') {
+        await handleVoiceSignal(vPayload);
+      }
+    } catch {}
   }
   const mapped = rows
     .filter(r => r.role !== 'profile_meta' && r.role !== 'game_sync' && r.role !== 'voice_sig')
@@ -2088,15 +2085,30 @@ async function sbLoadMessages(roomId, forceRender = false) {
   }
 }
 
+let presenceCounter = 0;
+function isRoomOnlineNow(r) {
+  if (!r || !r.updated_at) return false;
+  return (Date.now() - new Date(r.updated_at).getTime()) < 22000;
+}
+
 function startSyncLoop() {
   if (syncTimerId) return;
   syncTimerId = setInterval(async () => {
     if (!sbOnline) return;
     if (await sbCheckBanned()) return;
+    presenceCounter += 1;
+    if (localStorage.getItem(KEYS.adminMode) !== 'true' && localStorage.getItem(KEYS.entered) === 'true' && presenceCounter % 4 === 0) {
+      await sbFetch(`richtalk_rooms?id=eq.${encodeURIComponent(getMyRoomId())}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ updated_at: new Date().toISOString() })
+      });
+    }
     if (!chatScreen.classList.contains('hidden')) {
       await sbLoadMessages(getActiveRoomId(), false);
     } else if (!lobbyScreen.classList.contains('hidden') && localStorage.getItem(KEYS.adminMode) === 'true') {
       await renderLobbyFromServer();
+    } else if (!adminMembersScreen.classList.contains('hidden') && localStorage.getItem(KEYS.adminMode) === 'true') {
+      await renderMembersPage();
     }
   }, 2500);
 }
@@ -2253,7 +2265,8 @@ async function renderMembersPage() {
     const info = document.createElement('div');
     info.style.cssText = 'min-width:0;flex:1;';
     const line1 = document.createElement('div');
-    line1.textContent = `#${idx + 1} ${name}님${r.mbti ? ` (${r.mbti})` : ''}`;
+    const onlineDot = isRoomOnlineNow(r) ? '🟢' : '⚪';
+    line1.textContent = `#${idx + 1} ${onlineDot} ${name}님${r.mbti ? ` (${r.mbti})` : ''}`;
     const line2 = document.createElement('div');
     line2.className = 'queue-sub';
     line2.textContent = `${birthText ? birthText + ' · ' : ''}IP: ${r.ip_hint || r.ip || '-'}`;
@@ -2302,17 +2315,18 @@ async function renderLobbyFromServer() {
   lobbyAdminPanel.classList.toggle('hidden', !isAdmin);
   queueCountText.textContent = String(rooms.length);
   membersPageCount.textContent = String(rooms.length);
-  adminOnlineCount.textContent = `👥 접속자 ${rooms.length} / 10`;
+  adminOnlineCount.textContent = `👥 접속자 ${rooms.length} / 100`;
   queueList.innerHTML = '';
 
   rooms.forEach((r, idx) => {
     const div = document.createElement('div');
     div.className = r.id === getActiveRoomId() ? 'queue-item me' : 'queue-item';
     div.style.cursor = 'pointer';
+    const onlineDot = isRoomOnlineNow(r) ? '🟢' : '⚪';
     div.innerHTML = `
       <div style="min-width:0;flex:1;">
-        <div>#${idx + 1} ${r.guest_name}님 ${r.mbti ? `(${r.mbti})` : ''}</div>
-        <div class="queue-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">IP: ${r.ip_hint || '-'} · 실시간 방</div>
+        <div>#${idx + 1} ${onlineDot} ${r.guest_name}님 ${r.mbti ? `(${r.mbti})` : ''}</div>
+        <div class="queue-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">IP: ${r.ip_hint || '-'} · ${isRoomOnlineNow(r) ? '실시간 접속 중' : '오프라인'}</div>
       </div>
       <span class="mini-link-btn">입장</span>
     `;
@@ -2354,7 +2368,7 @@ function openLobby() {
   }
   queueCountText.textContent = String(rooms.length);
   membersPageCount.textContent = String(rooms.length);
-  adminOnlineCount.textContent = `👥 접속자 ${rooms.length} / 10`;
+  adminOnlineCount.textContent = `👥 접속자 ${rooms.length} / 100`;
   queueList.innerHTML = '';
 
   rooms.forEach((r, idx) => {
@@ -2989,7 +3003,7 @@ function renderAdminBar() {
       const cur = sbRoomsCache.find(r => r.id === rid);
       const targetIp = cur ? cur.ip_hint : getClientIp();
       const targetName = cur ? cur.guest_name : getFullName();
-      adminChatOnline.textContent = `접속자 ${sbRoomsCache.length}/10`;
+      adminChatOnline.textContent = `접속자 ${sbRoomsCache.length}/100`;
       adminIpText.textContent = `${targetName}님 IP: ${targetIp} (내 IP 비공개)`;
       return;
     }
@@ -2998,7 +3012,7 @@ function renderAdminBar() {
     const cur = rooms.find(r => r.id === getActiveRoomId());
     const targetIp = cur ? cur.ip : getClientIp();
     const targetName = cur ? cur.guestName : getFullName();
-    adminChatOnline.textContent = `접속자 ${rooms.length}/10`;
+    adminChatOnline.textContent = `접속자 ${rooms.length}/100`;
     adminIpText.textContent = `${targetName}님 IP: ${targetIp} (내 IP 비공개)`;
   }
 }
