@@ -1836,6 +1836,153 @@ try {
   messages = [];
 }
 
+const SB_URL = 'https://zporjnguarknlskarodd.supabase.co';
+const SB_KEY = 'sb_publishable_PZs6OzAdOJmmMVjkTN4UlA_ycIzbDs3';
+let sbOnline = false;
+let sbRoomsCache = [];
+let lastMsgRenderSig = '';
+let syncTimerId = null;
+
+async function sbFetch(path, options = {}) {
+  try {
+    const res = await fetch(`${SB_URL}/rest/v1/${path}`, {
+      ...options,
+      headers: {
+        'apikey': SB_KEY,
+        'Authorization': `Bearer ${SB_KEY}`,
+        'Content-Type': 'application/json',
+        ...(options.headers || {})
+      }
+    });
+    if (!res.ok) return null;
+    const txt = await res.text();
+    return txt ? JSON.parse(txt) : true;
+  } catch {
+    return null;
+  }
+}
+
+function getMyRoomId() {
+  let rid = localStorage.getItem('richtalk_my_room_id');
+  if (!rid) {
+    rid = 'room_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+    localStorage.setItem('richtalk_my_room_id', rid);
+  }
+  return rid;
+}
+
+function formatDbTime(iso) {
+  try {
+    const d = iso ? new Date(iso) : new Date();
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  } catch {
+    return nowTime();
+  }
+}
+
+async function sbCheckAndInit() {
+  const probe = await sbFetch('richtalk_rooms?select=id&limit=1');
+  if (probe !== null) {
+    sbOnline = true;
+    await sbCheckBanned();
+    if (localStorage.getItem(KEYS.entered) === 'true' && localStorage.getItem(KEYS.nick)) {
+      await sbEnsureRoom();
+    }
+    if (!lobbyScreen.classList.contains('hidden')) openLobby();
+    if (!chatScreen.classList.contains('hidden')) await sbLoadMessages(getActiveRoomId(), true);
+    startSyncLoop();
+  }
+}
+
+async function sbCheckBanned() {
+  if (!sbOnline) return false;
+  const ip = getClientIp();
+  const rows = await sbFetch(`richtalk_banned?ip_hint=eq.${encodeURIComponent(ip)}&select=ip_hint`);
+  if (Array.isArray(rows) && rows.length > 0) {
+    const list = getBannedIps();
+    if (!list.includes(ip)) {
+      list.push(ip);
+      localStorage.setItem(KEYS.bannedIps, JSON.stringify(list));
+    }
+    showBannedScreen();
+    return true;
+  }
+  return false;
+}
+
+async function sbEnsureRoom() {
+  if (!sbOnline) return;
+  const p = getProfile();
+  const fullName = `${p.nick}${p.title}`;
+  const rid = getMyRoomId();
+  await sbFetch('richtalk_rooms?on_conflict=id', {
+    method: 'POST',
+    headers: { 'Prefer': 'resolution=merge-duplicates,return=representation' },
+    body: JSON.stringify({
+      id: rid,
+      guest_name: fullName,
+      title: p.title,
+      mbti: p.mbti || '',
+      birth_year: Number(localStorage.getItem(KEYS.birthYear) || '2000'),
+      ip_hint: getClientIp(),
+      updated_at: new Date().toISOString()
+    })
+  });
+  const existing = await sbFetch(`richtalk_messages?room_id=eq.${encodeURIComponent(rid)}&select=id&limit=1`);
+  if (Array.isArray(existing) && existing.length === 0) {
+    await sbFetch('richtalk_messages', {
+      method: 'POST',
+      headers: { 'Prefer': 'return=representation' },
+      body: JSON.stringify({
+        room_id: rid,
+        role: 'rich',
+        text: `${fullName}님, 어서 오세요! 💚\n상단 '프로필'에 MBTI랑 오노추도 편하게 채워 보세요!`
+      })
+    });
+  }
+}
+
+async function sbLoadRooms() {
+  if (!sbOnline) return null;
+  const rooms = await sbFetch('richtalk_rooms?select=*&order=updated_at.desc');
+  if (!Array.isArray(rooms)) return null;
+  sbRoomsCache = rooms;
+  return rooms;
+}
+
+async function sbLoadMessages(roomId, forceRender = false) {
+  if (!sbOnline || !roomId) return;
+  const rows = await sbFetch(`richtalk_messages?room_id=eq.${encodeURIComponent(roomId)}&select=*&order=id.asc`);
+  if (!Array.isArray(rows)) return;
+  const mapped = rows.map(r => ({
+    id: r.id,
+    role: r.role,
+    text: r.text || '',
+    image: r.image || '',
+    time: formatDbTime(r.created_at)
+  }));
+  const sig = `${roomId}:${mapped.length}:${mapped.length ? mapped[mapped.length - 1].id : 0}`;
+  if (forceRender || sig !== lastMsgRenderSig) {
+    lastMsgRenderSig = sig;
+    messages = mapped;
+    localStorage.setItem(KEYS.msgs, JSON.stringify(messages));
+    renderMessages();
+  }
+}
+
+function startSyncLoop() {
+  if (syncTimerId) return;
+  syncTimerId = setInterval(async () => {
+    if (!sbOnline) return;
+    if (await sbCheckBanned()) return;
+    if (!chatScreen.classList.contains('hidden')) {
+      await sbLoadMessages(getActiveRoomId(), false);
+    } else if (!lobbyScreen.classList.contains('hidden') && localStorage.getItem(KEYS.adminMode) === 'true') {
+      await renderLobbyFromServer();
+    }
+  }, 2500);
+}
+
 function getClientIp() {
   let ip = localStorage.getItem(KEYS.clientIp);
   if (!ip) {
@@ -1905,7 +2052,7 @@ function ensureMyRoom() {
 }
 
 function getActiveRoomId() {
-  return localStorage.getItem(KEYS.activeRoomId) || 'room_me';
+  return localStorage.getItem(KEYS.activeRoomId) || getMyRoomId();
 }
 
 function syncActiveRoomMsgs() {
@@ -1919,12 +2066,44 @@ function syncActiveRoomMsgs() {
 }
 
 function openRoomById(roomId) {
+  if (sbOnline) {
+    localStorage.setItem(KEYS.activeRoomId, roomId);
+    lastMsgRenderSig = '';
+    openChat();
+    sbLoadMessages(roomId, true);
+    return;
+  }
   const rooms = ensureMyRoom();
   const target = rooms.find(r => r.id === roomId) || rooms[0];
   localStorage.setItem(KEYS.activeRoomId, target.id);
   messages = target.msgs || [];
   localStorage.setItem(KEYS.msgs, JSON.stringify(messages));
   openChat();
+}
+
+async function renderLobbyFromServer() {
+  const rooms = await sbLoadRooms();
+  if (!rooms) return;
+  const isAdmin = localStorage.getItem(KEYS.adminMode) === 'true';
+  lobbyAdminPanel.classList.toggle('hidden', !isAdmin);
+  queueCountText.textContent = String(rooms.length);
+  adminOnlineCount.textContent = `👥 접속자 ${rooms.length} / 10`;
+  queueList.innerHTML = '';
+
+  rooms.forEach((r, idx) => {
+    const div = document.createElement('div');
+    div.className = r.id === getActiveRoomId() ? 'queue-item me' : 'queue-item';
+    div.style.cursor = 'pointer';
+    div.innerHTML = `
+      <div style="min-width:0;flex:1;">
+        <div>#${idx + 1} ${r.guest_name}님 ${r.mbti ? `(${r.mbti})` : ''}</div>
+        <div class="queue-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">IP: ${r.ip_hint || '-'} · 실시간 방</div>
+      </div>
+      <span class="mini-link-btn">입장</span>
+    `;
+    div.addEventListener('click', () => openRoomById(r.id));
+    queueList.appendChild(div);
+  });
 }
 
 function openLobby() {
@@ -1951,6 +2130,10 @@ function openLobby() {
   lobbyTitle.textContent = `${fullName}님, 어서 오세요!`;
 
   lobbyAdminPanel.classList.toggle('hidden', !isAdmin);
+  if (sbOnline && isAdmin) {
+    renderLobbyFromServer();
+    return;
+  }
   queueCountText.textContent = String(rooms.length);
   adminOnlineCount.textContent = `👥 접속자 ${rooms.length} / 10`;
   queueList.innerHTML = '';
@@ -2015,7 +2198,7 @@ gateTitleBtns.forEach(btn => {
 gateNickInput.addEventListener('input', updateGatePreview);
 gateBirthInput.addEventListener('input', updateGatePreview);
 
-enterBtn.addEventListener('click', () => {
+enterBtn.addEventListener('click', async () => {
   if (isBanned()) {
     showBannedScreen();
     return;
@@ -2031,19 +2214,24 @@ enterBtn.addEventListener('click', () => {
   localStorage.setItem(KEYS.title, gateTitle);
   localStorage.setItem(KEYS.entered, 'true');
 
-  const fullName = `${nick}${gateTitle}`;
-  if (messages.length === 0) {
-    messages.push({
-      role: 'rich',
-      text: `${fullName}님, 어서 오세요! 💚\n상단 '내 프로필'에 MBTI랑 오노추도 편하게 채워 보세요!`,
-      time: nowTime()
-    });
-    localStorage.setItem(KEYS.msgs, JSON.stringify(messages));
+  if (sbOnline) {
+    await sbEnsureRoom();
+    localStorage.setItem(KEYS.activeRoomId, getMyRoomId());
+  } else {
+    const fullName = `${nick}${gateTitle}`;
+    if (messages.length === 0) {
+      messages.push({
+        role: 'rich',
+        text: `${fullName}님, 어서 오세요! 💚\n상단 '내 프로필'에 MBTI랑 오노추도 편하게 채워 보세요!`,
+        time: nowTime()
+      });
+      localStorage.setItem(KEYS.msgs, JSON.stringify(messages));
+    }
   }
   openLobby();
 });
 
-enterRoomBtn.addEventListener('click', () => openRoomById('room_me'));
+enterRoomBtn.addEventListener('click', () => openRoomById(sbOnline ? getMyRoomId() : 'room_me'));
 goLobbyBtn.addEventListener('click', () => {
   syncActiveRoomMsgs();
   openLobby();
@@ -2150,7 +2338,27 @@ clearBroadcastPhotoBtn.addEventListener('click', () => {
 adminPhotoInput.addEventListener('change', () => {
   const file = adminPhotoInput.files && adminPhotoInput.files[0];
   if (!file) return;
-  compressImageFile(file, dataUrl => {
+  compressImageFile(file, async dataUrl => {
+    if (sbOnline) {
+      const rid = getActiveRoomId();
+      await sbFetch('richtalk_messages', {
+        method: 'POST',
+        headers: { 'Prefer': 'return=representation' },
+        body: JSON.stringify({
+          room_id: rid,
+          role: 'rich',
+          text: '📷 리치가 사진을 보냈어요!',
+          image: dataUrl
+        })
+      });
+      await sbFetch(`richtalk_rooms?id=eq.${encodeURIComponent(rid)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ updated_at: new Date().toISOString() })
+      });
+      adminPhotoInput.value = '';
+      await sbLoadMessages(rid, true);
+      return;
+    }
     messages.push({
       role: 'rich',
       text: '📷 리치가 사진을 보냈어요!',
@@ -2164,13 +2372,37 @@ adminPhotoInput.addEventListener('change', () => {
   });
 });
 
-broadcastForm.addEventListener('submit', e => {
+broadcastForm.addEventListener('submit', async e => {
   e.preventDefault();
   const txt = broadcastInput.value.trim();
   if (!txt && !pendingBroadcastPhoto) return;
   const s = checkSafety(txt);
   if (s.blocked) {
     broadcastStatus.textContent = `🚫 [${s.category}] 차단됨 — 안전한 내용만 보낼 수 있어요.`;
+    return;
+  }
+  if (sbOnline) {
+    const rooms = await sbLoadRooms() || [];
+    const payloadText = txt ? `📢 ${txt}` : '📢 리치가 사진을 보냈어요!';
+    const rows = rooms.map(r => ({
+      room_id: r.id,
+      role: 'rich',
+      text: payloadText,
+      image: pendingBroadcastPhoto || ''
+    }));
+    if (rows.length > 0) {
+      await sbFetch('richtalk_messages', {
+        method: 'POST',
+        headers: { 'Prefer': 'return=representation' },
+        body: JSON.stringify(rows)
+      });
+    }
+    broadcastInput.value = '';
+    pendingBroadcastPhoto = '';
+    broadcastPhotoInput.value = '';
+    broadcastPhotoPreview.classList.add('hidden');
+    broadcastStatus.textContent = `✅ 실제 회원 ${rows.length}개 방에 동시 발송 완료!`;
+    await renderLobbyFromServer();
     return;
   }
   const rooms = ensureMyRoom();
@@ -2313,6 +2545,15 @@ function renderAdminBar() {
   const isAdmin = localStorage.getItem(KEYS.adminMode) === 'true';
   adminBar.classList.toggle('hidden', !isAdmin);
   if (isAdmin) {
+    if (sbOnline && sbRoomsCache.length > 0) {
+      const rid = getActiveRoomId();
+      const cur = sbRoomsCache.find(r => r.id === rid);
+      const targetIp = cur ? cur.ip_hint : getClientIp();
+      const targetName = cur ? cur.guest_name : getFullName();
+      adminChatOnline.textContent = `접속자 ${sbRoomsCache.length}/10`;
+      adminIpText.textContent = `${targetName}님 IP: ${targetIp} (내 IP 비공개)`;
+      return;
+    }
     const bannedList = getBannedIps();
     const rooms = loadRooms().filter(r => !bannedList.includes(r.ip));
     const cur = rooms.find(r => r.id === getActiveRoomId());
@@ -2325,7 +2566,21 @@ function renderAdminBar() {
 
 // 기존 3번 탭 리스너 제거됨
 
-byeBtn.addEventListener('click', () => {
+byeBtn.addEventListener('click', async () => {
+  if (sbOnline) {
+    const rid = getActiveRoomId();
+    const cur = sbRoomsCache.find(r => r.id === rid);
+    const ip = cur ? cur.ip_hint : getClientIp();
+    await sbFetch('richtalk_banned?on_conflict=ip_hint', {
+      method: 'POST',
+      headers: { 'Prefer': 'resolution=merge-duplicates' },
+      body: JSON.stringify({ ip_hint: ip })
+    });
+    await sbFetch(`richtalk_rooms?id=eq.${encodeURIComponent(rid)}`, { method: 'DELETE' });
+    localStorage.setItem(KEYS.activeRoomId, getMyRoomId());
+    openLobby();
+    return;
+  }
   const rooms = loadRooms();
   const rid = getActiveRoomId();
   const cur = rooms.find(r => r.id === rid);
@@ -2390,7 +2645,7 @@ function openChat() {
   renderMessages();
 }
 
-function sendMessage(rawText) {
+async function sendMessage(rawText) {
   const text = rawText.trim();
   if (!text || warns >= 3) return;
 
@@ -2406,6 +2661,24 @@ function sendMessage(rawText) {
     chatInput.value = '';
     updateWarnUI();
     renderMessages();
+    return;
+  }
+
+  if (sbOnline) {
+    const rid = getActiveRoomId();
+    const isAdmin = localStorage.getItem(KEYS.adminMode) === 'true';
+    const role = isAdmin ? 'rich' : 'user';
+    chatInput.value = '';
+    await sbFetch('richtalk_messages', {
+      method: 'POST',
+      headers: { 'Prefer': 'return=representation' },
+      body: JSON.stringify({ room_id: rid, role, text })
+    });
+    await sbFetch(`richtalk_rooms?id=eq.${encodeURIComponent(rid)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ updated_at: new Date().toISOString() })
+    });
+    await sbLoadMessages(rid, true);
     return;
   }
 
@@ -3352,6 +3625,8 @@ mafiaChatForm.addEventListener('submit', e => {
   addMafiaLog(`💬 ${getFullName()}(나): "${txt}"`);
   mafiaChatInput.value = '';
 });
+
+sbCheckAndInit();
 </script>
 </body>
 </html>
