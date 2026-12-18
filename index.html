@@ -1945,6 +1945,7 @@ async function sbCheckBanned() {
 
 async function sbEnsureRoom() {
   if (!sbOnline) return;
+  if (localStorage.getItem(KEYS.adminMode) === 'true') return;
   const p = getProfile();
   const fullName = `${p.nick}${p.title}`;
   const rid = getMyRoomId();
@@ -2979,6 +2980,11 @@ resetBtn.addEventListener('click', () => {
 buildMbtiGrid();
 if (isBanned()) {
   showBannedScreen();
+} else if (localStorage.getItem(KEYS.adminMode) === 'true') {
+  if (!localStorage.getItem(KEYS.nick)) localStorage.setItem(KEYS.nick, '리치');
+  if (!localStorage.getItem(KEYS.title)) localStorage.setItem(KEYS.title, '');
+  if (!localStorage.getItem(KEYS.entered)) localStorage.setItem(KEYS.entered, 'true');
+  openLobby();
 } else if (localStorage.getItem(KEYS.entered) === 'true' && localStorage.getItem(KEYS.nick)) {
   openLobby();
 } else {
