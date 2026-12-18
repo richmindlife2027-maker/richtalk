@@ -918,8 +918,8 @@ body {
 
 .game-tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
 }
 
 .game-tab {
@@ -1271,14 +1271,13 @@ body {
       <h2 id="lobbyTitle" class="hero-title" style="font-size:22px;">리치톡 방 목록</h2>
       <p id="lobbyDesc" class="hero-sub">접속자마다 <strong>각자 독립된 1:1 방</strong>이 열려 다른 사람과 섞이지 않아요.</p>
       <button id="enterRoomBtn" class="primary-btn" type="button">🚪 내 1:1 대화방 들어가기</button>
-      <button id="enterMafiaBtn" class="ghost-btn" type="button" style="width:100%;min-height:46px;font-size:14.5px;background:var(--surface-2);color:var(--accent-deep);">🕵️ 6인 마피아 게임방 들어가기 (부족 시 AI 충원)</button>
     </div>
 
     <!-- 리치 관리자 전용: 채팅 걸어온 접속자별 1:1 방 목록 (관리자 모드 ON일 때만 노출) -->
     <div id="lobbyAdminPanel" class="setup-card hidden" style="border:2px solid var(--accent);">
       <div class="field-head" style="margin-bottom:2px;">
-        <span>🔒 리치 관리자 · 1:1 채팅방 목록 (<span id="queueCountText">1</span>개)</span>
-        <span class="queue-sub">내 IP 비공개</span>
+        <span>🔒 리치 관리자 · 1:1 방 (<span id="queueCountText">1</span>개)</span>
+        <span id="adminOnlineCount" class="proto-pill">👥 접속자 1 / 10</span>
       </div>
       <form id="broadcastForm" style="display:flex;gap:6px;margin-bottom:4px;align-items:center;">
         <input id="broadcastInput" class="text-input" type="text" placeholder="📢 모든 회원에게 동시에 보낼 리치 메시지..." style="min-height:40px;font-size:13.5px;" autocomplete="off">
@@ -1331,7 +1330,7 @@ body {
     <!-- 리치 관리자 전용 바: 일반 접속자에게는 보이지 않으며 관리자 본인 IP는 비공개 -->
     <div id="adminBar" class="admin-bar hidden">
       <div>
-        <div>🔒 리치 관리자 · 1:1 방 제어</div>
+        <div>🔒 리치 관리자 · <span id="adminChatOnline">접속자 1/10</span></div>
         <div id="adminIpText" class="admin-ip">상대방 IP: 확인 중 (내 IP 비공개)</div>
       </div>
       <div class="admin-actions">
@@ -1354,9 +1353,10 @@ body {
         <button id="closeGameBtn" class="ghost-btn" type="button" style="min-height:28px;padding:0 9px;font-size:11px;">닫기</button>
       </div>
       <div class="game-tabs">
-        <button class="game-tab active" type="button" data-gtab="fortress">🐶🐱 개냥트리스</button>
+        <button class="game-tab active" type="button" data-gtab="fortress">🐶 개냥트리스</button>
         <button class="game-tab" type="button" data-gtab="onecard">🃏 원카드</button>
-        <button class="game-tab" type="button" data-gtab="omok">⚫ 미니오목</button>
+        <button class="game-tab" type="button" data-gtab="omok">⚫ 오목</button>
+        <button class="game-tab" type="button" data-gtab="mafia">🕵️ 마피아</button>
       </div>
 
       <!-- 1) 개냥트리스 -->
@@ -1763,6 +1763,8 @@ const broadcastPhotoInput = document.getElementById('broadcastPhotoInput');
 const broadcastPhotoPreview = document.getElementById('broadcastPhotoPreview');
 const clearBroadcastPhotoBtn = document.getElementById('clearBroadcastPhotoBtn');
 const adminPhotoInput = document.getElementById('adminPhotoInput');
+const adminOnlineCount = document.getElementById('adminOnlineCount');
+const adminChatOnline = document.getElementById('adminChatOnline');
 const addGuestRoomBtn = document.getElementById('addGuestRoomBtn');
 const goLobbyBtn = document.getElementById('goLobbyBtn');
 
@@ -1930,6 +1932,7 @@ function openLobby() {
 
   lobbyAdminPanel.classList.toggle('hidden', !isAdmin);
   queueCountText.textContent = String(rooms.length);
+  adminOnlineCount.textContent = `👥 접속자 ${rooms.length} / 10`;
   queueList.innerHTML = '';
 
   rooms.forEach((r, idx) => {
@@ -2269,10 +2272,12 @@ function renderAdminBar() {
   const isAdmin = localStorage.getItem(KEYS.adminMode) === 'true';
   adminBar.classList.toggle('hidden', !isAdmin);
   if (isAdmin) {
-    const rooms = loadRooms();
+    const bannedList = getBannedIps();
+    const rooms = loadRooms().filter(r => !bannedList.includes(r.ip));
     const cur = rooms.find(r => r.id === getActiveRoomId());
     const targetIp = cur ? cur.ip : getClientIp();
     const targetName = cur ? cur.guestName : getFullName();
+    adminChatOnline.textContent = `접속자 ${rooms.length}/10`;
     adminIpText.textContent = `${targetName}님 IP: ${targetIp} (내 IP 비공개)`;
   }
 }
@@ -2562,6 +2567,13 @@ closeGameBtn.addEventListener('click', () => {
 gameTabs.forEach(tab => {
   tab.addEventListener('click', () => {
     const t = tab.dataset.gtab;
+    if (t === 'mafia') {
+      gamePanel.classList.add('hidden');
+      chatScreen.classList.add('hidden');
+      mafiaScreen.classList.remove('hidden');
+      initMafiaLobby();
+      return;
+    }
     gameTabs.forEach(b => b.classList.toggle('active', b === tab));
     tabFortress.classList.toggle('hidden', t !== 'fortress');
     tabOnecard.classList.toggle('hidden', t !== 'onecard');
@@ -3071,7 +3083,6 @@ resetOmok();
 // =========================================================
 // 🕵️ 6인 마피아 게임방 (접속자 부족 시 AI 자동 충원)
 // =========================================================
-const enterMafiaBtn = document.getElementById('enterMafiaBtn');
 const exitMafiaBtn = document.getElementById('exitMafiaBtn');
 const mafiaPhaseText = document.getElementById('mafiaPhaseText');
 const mafiaRoleBadge = document.getElementById('mafiaRoleBadge');
@@ -3289,13 +3300,7 @@ function resolveDayVote() {
   renderMafiaPlayers();
 }
 
-enterMafiaBtn.addEventListener('click', () => {
-  lobbyScreen.classList.add('hidden');
-  mafiaScreen.classList.remove('hidden');
-  initMafiaLobby();
-});
-
-exitMafiaBtn.addEventListener('click', openLobby);
+exitMafiaBtn.addEventListener('click', openChat);
 
 mafiaActionBtn.addEventListener('click', () => {
   if (mafia.phase === 'idle' || mafia.phase === 'over') startMafiaGame();
