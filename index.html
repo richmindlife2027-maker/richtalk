@@ -769,6 +769,14 @@ body {
   white-space: pre-line;
 }
 
+.chat-photo {
+  max-width: 220px;
+  width: 100%;
+  border-radius: 12px;
+  display: block;
+  margin-top: 6px;
+}
+
 .msg-row.rich .bubble {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -1272,10 +1280,16 @@ body {
         <span>🔒 리치 관리자 · 1:1 채팅방 목록 (<span id="queueCountText">1</span>개)</span>
         <span class="queue-sub">내 IP 비공개</span>
       </div>
-      <form id="broadcastForm" style="display:flex;gap:6px;margin-bottom:4px;">
+      <form id="broadcastForm" style="display:flex;gap:6px;margin-bottom:4px;align-items:center;">
         <input id="broadcastInput" class="text-input" type="text" placeholder="📢 모든 회원에게 동시에 보낼 리치 메시지..." style="min-height:40px;font-size:13.5px;" autocomplete="off">
-        <button class="send-btn" type="submit" style="min-height:40px;min-width:74px;font-size:12.5px;">전체발송</button>
+        <label for="broadcastPhotoInput" class="ghost-btn" style="min-height:40px;display:inline-flex;align-items:center;cursor:pointer;flex-shrink:0;" title="사진 첨부">📷</label>
+        <input id="broadcastPhotoInput" type="file" accept="image/*" class="hidden">
+        <button class="send-btn" type="submit" style="min-height:40px;min-width:68px;font-size:12.5px;">전체발송</button>
       </form>
+      <div id="broadcastPhotoPreview" class="hidden" style="font-size:12px;color:var(--muted);margin-bottom:4px;display:flex;align-items:center;gap:8px;">
+        <span id="broadcastPhotoLabel">📷 사진 1장 첨부됨</span>
+        <button id="clearBroadcastPhotoBtn" type="button" class="ghost-btn" style="min-height:24px;padding:0 8px;font-size:11px;">삭제</button>
+      </div>
       <div id="broadcastStatus" style="font-size:12px;color:var(--accent-deep);font-weight:700;min-height:16px;"></div>
       <div id="queueList" class="queue-list"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
@@ -1321,6 +1335,8 @@ body {
         <div id="adminIpText" class="admin-ip">상대방 IP: 확인 중 (내 IP 비공개)</div>
       </div>
       <div class="admin-actions">
+        <label for="adminPhotoInput" class="unban-btn" style="display:inline-flex;align-items:center;cursor:pointer;">📷 사진</label>
+        <input id="adminPhotoInput" type="file" accept="image/*" class="hidden">
         <button id="byeBtn" class="bye-btn" type="button">👋 안녕</button>
       </div>
     </div>
@@ -1743,6 +1759,10 @@ const lobbyAdminPanel = document.getElementById('lobbyAdminPanel');
 const broadcastForm = document.getElementById('broadcastForm');
 const broadcastInput = document.getElementById('broadcastInput');
 const broadcastStatus = document.getElementById('broadcastStatus');
+const broadcastPhotoInput = document.getElementById('broadcastPhotoInput');
+const broadcastPhotoPreview = document.getElementById('broadcastPhotoPreview');
+const clearBroadcastPhotoBtn = document.getElementById('clearBroadcastPhotoBtn');
+const adminPhotoInput = document.getElementById('adminPhotoInput');
 const addGuestRoomBtn = document.getElementById('addGuestRoomBtn');
 const goLobbyBtn = document.getElementById('goLobbyBtn');
 
@@ -2048,10 +2068,62 @@ const GUEST_REPLIES = [
   '리치 말 들으니까 기분 확 좋아졌어 ㅎㅎ'
 ];
 
+function compressImageFile(file, cb) {
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      const maxW = 720;
+      const scale = img.width > maxW ? maxW / img.width : 1;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      cb(canvas.toDataURL('image/jpeg', 0.75));
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+let pendingBroadcastPhoto = '';
+
+broadcastPhotoInput.addEventListener('change', () => {
+  const file = broadcastPhotoInput.files && broadcastPhotoInput.files[0];
+  if (!file) return;
+  compressImageFile(file, dataUrl => {
+    pendingBroadcastPhoto = dataUrl;
+    broadcastPhotoPreview.classList.remove('hidden');
+  });
+});
+
+clearBroadcastPhotoBtn.addEventListener('click', () => {
+  pendingBroadcastPhoto = '';
+  broadcastPhotoInput.value = '';
+  broadcastPhotoPreview.classList.add('hidden');
+});
+
+adminPhotoInput.addEventListener('change', () => {
+  const file = adminPhotoInput.files && adminPhotoInput.files[0];
+  if (!file) return;
+  compressImageFile(file, dataUrl => {
+    messages.push({
+      role: 'rich',
+      text: '📷 리치가 사진을 보냈어요!',
+      image: dataUrl,
+      time: nowTime()
+    });
+    localStorage.setItem(KEYS.msgs, JSON.stringify(messages));
+    syncActiveRoomMsgs();
+    adminPhotoInput.value = '';
+    renderMessages();
+  });
+});
+
 broadcastForm.addEventListener('submit', e => {
   e.preventDefault();
   const txt = broadcastInput.value.trim();
-  if (!txt) return;
+  if (!txt && !pendingBroadcastPhoto) return;
   const s = checkSafety(txt);
   if (s.blocked) {
     broadcastStatus.textContent = `🚫 [${s.category}] 차단됨 — 안전한 내용만 보낼 수 있어요.`;
@@ -2061,7 +2133,12 @@ broadcastForm.addEventListener('submit', e => {
   const t = nowTime();
   rooms.forEach(r => {
     if (!Array.isArray(r.msgs)) r.msgs = [];
-    r.msgs.push({ role: 'rich', text: `📢 ${txt}`, time: t });
+    r.msgs.push({
+      role: 'rich',
+      text: txt ? `📢 ${txt}` : '📢 리치가 사진을 보냈어요!',
+      image: pendingBroadcastPhoto || undefined,
+      time: t
+    });
   });
   saveRooms(rooms);
   // 현재 활성 방이 room_me 등인 경우 messages 동기화
@@ -2071,6 +2148,9 @@ broadcastForm.addEventListener('submit', e => {
     localStorage.setItem(KEYS.msgs, JSON.stringify(messages));
   }
   broadcastInput.value = '';
+  pendingBroadcastPhoto = '';
+  broadcastPhotoInput.value = '';
+  broadcastPhotoPreview.classList.add('hidden');
   broadcastStatus.textContent = `✅ ${rooms.length}개 방에 동시 발송 완료! (잠시 후 손님 답장이 도착해요)`;
   openLobby();
 
@@ -2148,7 +2228,18 @@ function renderMessages() {
 
     const bubble = document.createElement('div');
     bubble.className = 'bubble';
-    bubble.textContent = m.text;
+    if (m.text) {
+      const textNode = document.createElement('div');
+      textNode.textContent = m.text;
+      bubble.appendChild(textNode);
+    }
+    if (m.image) {
+      const img = document.createElement('img');
+      img.className = 'chat-photo';
+      img.src = m.image;
+      img.alt = '리치가 보낸 사진';
+      bubble.appendChild(img);
+    }
 
     const time = document.createElement('div');
     time.className = 'msg-time';
