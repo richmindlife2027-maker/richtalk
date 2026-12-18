@@ -1266,7 +1266,7 @@ body {
     <div class="lobby-status-card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
         <span id="roomStatusPill" class="status-pill">🟢 내 1:1 전용 방 준비 완료</span>
-        <button id="lobbyAdminToggle" class="ghost-btn" type="button">리치</button>
+        <button id="lobbyAdminToggle" class="ghost-btn" type="button" title="관리자">🔑</button>
       </div>
       <h2 id="lobbyTitle" class="hero-title" style="font-size:22px;">리치톡 방 목록</h2>
       <p id="lobbyDesc" class="hero-sub">접속자마다 <strong>각자 독립된 1:1 방</strong>이 열려 다른 사람과 섞이지 않아요.</p>
@@ -1552,6 +1552,19 @@ body {
       <button class="send-btn" type="submit">전송</button>
     </form>
   </section>
+
+  <!-- 6. 관리자 PIN 입력 모달 (1번 탭) -->
+  <section id="adminPinModal" class="banned-box hidden">
+    <div style="font-size:36px;">🔑</div>
+    <h2 style="color:var(--ink);">리치 관리자 인증</h2>
+    <p>관리자 비밀코드를 입력하면 사진 보내기 · 방 목록 · IP 관리가 켜집니다.</p>
+    <input id="adminPinInput" class="text-input" type="password" inputmode="numeric" maxlength="8" placeholder="관리자 비밀코드 입력" style="max-width:220px;text-align:center;">
+    <div id="adminPinError" class="error-msg"></div>
+    <div style="display:flex;gap:8px;width:100%;max-width:220px;">
+      <button id="adminPinCancelBtn" class="ghost-btn" type="button" style="flex:1;">취소</button>
+      <button id="adminPinSubmitBtn" class="primary-btn" type="button" style="flex:1;min-height:42px;font-size:14px;">켜기</button>
+    </div>
+  </section>
 </div>
 
 <script>
@@ -1747,6 +1760,11 @@ const chatScreen = document.getElementById('chatScreen');
 const profileScreen = document.getElementById('profileScreen');
 const bannedScreen = document.getElementById('bannedScreen');
 const mafiaScreen = document.getElementById('mafiaScreen');
+const adminPinModal = document.getElementById('adminPinModal');
+const adminPinInput = document.getElementById('adminPinInput');
+const adminPinError = document.getElementById('adminPinError');
+const adminPinCancelBtn = document.getElementById('adminPinCancelBtn');
+const adminPinSubmitBtn = document.getElementById('adminPinSubmitBtn');
 const demoUnbanBtn = document.getElementById('demoUnbanBtn');
 
 const roomStatusPill = document.getElementById('roomStatusPill');
@@ -1845,6 +1863,7 @@ function showBannedScreen() {
   chatScreen.classList.add('hidden');
   profileScreen.classList.add('hidden');
   mafiaScreen.classList.add('hidden');
+  adminPinModal.classList.add('hidden');
   bannedScreen.classList.remove('hidden');
 }
 
@@ -1917,6 +1936,7 @@ function openLobby() {
   chatScreen.classList.add('hidden');
   profileScreen.classList.add('hidden');
   mafiaScreen.classList.add('hidden');
+  adminPinModal.classList.add('hidden');
   bannedScreen.classList.add('hidden');
   lobbyScreen.classList.remove('hidden');
 
@@ -2029,17 +2049,38 @@ goLobbyBtn.addEventListener('click', () => {
   openLobby();
 });
 
-let lobbyTapCount = 0;
-let lobbyTapTimer = null;
+const ADMIN_CODE = '7777';
+
+// 관리자 전용 링크(?host=7777)로 접속 시 자동으로 리치 관리자 모드 켜짐
+try {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('host') === ADMIN_CODE) {
+    localStorage.setItem(KEYS.adminMode, 'true');
+  }
+} catch {}
+
 lobbyAdminToggle.addEventListener('click', () => {
-  lobbyTapCount += 1;
-  clearTimeout(lobbyTapTimer);
-  lobbyTapTimer = setTimeout(() => { lobbyTapCount = 0; }, 900);
-  if (lobbyTapCount >= 3) {
-    lobbyTapCount = 0;
-    const next = localStorage.getItem(KEYS.adminMode) !== 'true';
-    localStorage.setItem(KEYS.adminMode, String(next));
+  const isAdmin = localStorage.getItem(KEYS.adminMode) === 'true';
+  if (isAdmin) {
+    localStorage.setItem(KEYS.adminMode, 'false');
     openLobby();
+    return;
+  }
+  lobbyScreen.classList.add('hidden');
+  adminPinInput.value = '';
+  adminPinError.textContent = '';
+  adminPinModal.classList.remove('hidden');
+  adminPinInput.focus();
+});
+
+adminPinCancelBtn.addEventListener('click', openLobby);
+
+adminPinSubmitBtn.addEventListener('click', () => {
+  if (adminPinInput.value.trim() === ADMIN_CODE) {
+    localStorage.setItem(KEYS.adminMode, 'true');
+    openLobby();
+  } else {
+    adminPinError.textContent = '관리자 코드가 맞지 않아요.';
   }
 });
 
@@ -2282,19 +2323,7 @@ function renderAdminBar() {
   }
 }
 
-let headerTapCount = 0;
-let headerTapTimer = null;
-richHeaderTitle.addEventListener('click', () => {
-  headerTapCount += 1;
-  clearTimeout(headerTapTimer);
-  headerTapTimer = setTimeout(() => { headerTapCount = 0; }, 900);
-  if (headerTapCount >= 3) {
-    headerTapCount = 0;
-    const next = localStorage.getItem(KEYS.adminMode) !== 'true';
-    localStorage.setItem(KEYS.adminMode, String(next));
-    renderAdminBar();
-  }
-});
+// 기존 3번 탭 리스너 제거됨
 
 byeBtn.addEventListener('click', () => {
   const rooms = loadRooms();
