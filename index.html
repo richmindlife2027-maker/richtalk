@@ -1952,7 +1952,7 @@ async function sbEnsureRoom() {
 
 async function sbLoadRooms() {
   if (!sbOnline) return null;
-  const rooms = await sbFetch('richtalk_rooms?select=*&order=updated_at.desc');
+  const rooms = await sbFetch('richtalk_rooms?select=*&order=created_at.asc');
   if (!Array.isArray(rooms)) return null;
   sbRoomsCache = rooms;
   return rooms;
