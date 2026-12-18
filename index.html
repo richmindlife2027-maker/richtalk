@@ -1356,9 +1356,16 @@ body {
     <div id="gamePanel" class="game-panel hidden">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
         <span style="font-size:13px;font-weight:800;">🎮 미니게임 <span id="pvpModeBadge" class="proto-pill" style="font-size:10.5px;padding:2px 7px;">🤖 AI 연습</span></span>
-        <button id="invitePvpBtn" class="mini-link-btn" type="button" style="background:var(--accent);color:#fff;">⚔️ 1:1 대결</button>
+        <button id="invitePvpBtn" class="mini-link-btn" type="button" style="background:var(--accent);color:#fff;">⚔️ 1:1 대결 초대</button>
         <button id="voiceReqBtn" class="mini-link-btn" type="button" style="background:#eef2ff;color:#4338ca;">🎙️ 보이스톡</button>
         <button id="closeGameBtn" class="ghost-btn" type="button" style="min-height:28px;padding:0 9px;font-size:11px;">닫기</button>
+      </div>
+      <div id="gamePresenceBar" style="margin-top:6px;padding:7px 10px;border-radius:10px;background:#fefce8;border:1px solid #fde047;color:#854d0e;font-size:12px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:6px;">
+        <span id="gamePresenceText">🟡 나만 게임 접속 중 · 1:1 대결 초대 가능</span>
+      </div>
+      <div id="incomingInviteBar" class="hidden" style="margin-top:6px;padding:8px 10px;border-radius:10px;background:#ecfdf5;border:1.5px solid var(--accent);color:#065f46;font-size:12px;font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:6px;">
+        <span id="incomingInviteText">⚔️ 1:1 대결 초대가 도착했어요!</span>
+        <button id="incomingInviteAcceptBtn" type="button" class="mini-link-btn" style="background:var(--accent);color:#fff;padding:5px 10px;">✅ 수락</button>
       </div>
       <div id="voiceStatusBar" class="hidden" style="margin-top:6px;padding:6px 10px;border-radius:10px;background:#eef2ff;color:#3730a3;font-size:12px;font-weight:700;display:flex;justify-content:space-between;align-items:center;">
         <span id="voiceStatusText">🎙️ 보이스톡 연결 중...</span>
@@ -1428,11 +1435,15 @@ body {
       </div>
 
       <!-- 게임 중 미니 채팅창 -->
-      <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">
-        <div id="gameMiniMsgs" style="max-height:66px;overflow-y:auto;font-size:12px;line-height:1.45;color:var(--ink);margin-bottom:5px;display:flex;flex-direction:column;gap:2px;"></div>
+      <div id="gameMiniChatBox" style="margin-top:10px;padding:10px;border-radius:12px;background:#f8fafc;border:1.5px solid #cbd5e1;">
+        <div style="font-size:11.5px;font-weight:800;color:#334155;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;">
+          <span>💬 게임 내부 채팅창</span>
+          <span style="font-size:10.5px;color:var(--muted);font-weight:600;">게임하면서 바로 대화해요</span>
+        </div>
+        <div id="gameMiniMsgs" style="max-height:110px;min-height:42px;overflow-y:auto;font-size:12.5px;line-height:1.45;color:var(--ink);margin-bottom:7px;display:flex;flex-direction:column;gap:4px;"></div>
         <form id="gameMiniChatForm" style="display:flex;gap:6px;">
-          <input id="gameMiniChatInput" class="text-input" type="text" placeholder="🎮 게임하면서 한마디..." style="min-height:34px;font-size:12.5px;padding:0 10px;" autocomplete="off">
-          <button class="send-btn" type="submit" style="min-height:34px;min-width:54px;font-size:12px;">전송</button>
+          <input id="gameMiniChatInput" class="text-input" type="text" placeholder="🎮 게임하면서 한마디 입력..." style="min-height:36px;font-size:13px;padding:0 10px;background:#fff;" autocomplete="off">
+          <button class="send-btn" type="submit" style="min-height:36px;min-width:58px;font-size:12.5px;">전송</button>
         </form>
       </div>
     </div>
@@ -2072,8 +2083,16 @@ async function sbLoadMessages(roomId, forceRender = false) {
       }
     } catch {}
   }
+  const presRows = rows.filter(r => r.role === 'game_presence');
+  if (presRows.length > 0 && typeof applyGamePresenceRows === 'function') {
+    applyGamePresenceRows(presRows);
+  }
+  const invRows = rows.filter(r => r.role === 'game_invite');
+  if (invRows.length > 0 && typeof checkIncomingInviteBanner === 'function') {
+    checkIncomingInviteBanner(invRows[invRows.length - 1]);
+  }
   const mapped = rows
-    .filter(r => r.role !== 'profile_meta' && r.role !== 'game_sync' && r.role !== 'voice_sig')
+    .filter(r => r.role !== 'profile_meta' && r.role !== 'game_sync' && r.role !== 'voice_sig' && r.role !== 'game_presence')
     .map(r => ({
       id: r.id,
       role: r.role,
@@ -2109,6 +2128,9 @@ function startSyncLoop() {
       });
     }
     if (!chatScreen.classList.contains('hidden')) {
+      if (!gamePanel.classList.contains('hidden') && presenceCounter % 4 === 0) {
+        await sendGamePresence(true);
+      }
       await sbLoadMessages(getActiveRoomId(), false);
     } else if (!lobbyScreen.classList.contains('hidden') && localStorage.getItem(KEYS.adminMode) === 'true') {
       await renderLobbyFromServer();
@@ -2837,20 +2859,34 @@ const gameMiniMsgs = document.getElementById('gameMiniMsgs');
 const gameMiniChatForm = document.getElementById('gameMiniChatForm');
 const gameMiniChatInput = document.getElementById('gameMiniChatInput');
 
+function getPartnerDisplayName() {
+  if (localStorage.getItem(KEYS.adminMode) === 'true' && sbOnline) {
+    const cur = sbRoomsCache.find(r => r.id === getActiveRoomId());
+    if (cur && cur.guest_name) return cur.guest_name;
+  }
+  return localStorage.getItem(KEYS.adminMode) === 'true' ? '회원' : '리치';
+}
+
 function renderGameMiniChat() {
   if (!gameMiniMsgs) return;
-  const chatOnly = messages.filter(m => m.role === 'user' || m.role === 'rich').slice(-4);
+  const chatOnly = messages.filter(m => m.role === 'user' || m.role === 'rich').slice(-6);
   gameMiniMsgs.innerHTML = '';
   if (chatOnly.length === 0) {
     const empty = document.createElement('div');
-    empty.style.color = 'var(--muted)';
-    empty.textContent = '💬 아직 게임 중 대화가 없어요.';
+    empty.style.cssText = 'color:var(--muted);font-size:12px;';
+    empty.textContent = '💬 아직 게임 중 대화가 없어요. 먼저 인사해 보세요!';
     gameMiniMsgs.appendChild(empty);
     return;
   }
+  const myRole = getMyChatRole();
+  const partnerName = getPartnerDisplayName();
   chatOnly.forEach(m => {
     const line = document.createElement('div');
-    const who = m.role === 'rich' ? '리치' : getFullName();
+    const isMine = m.role === myRole;
+    const who = m.role === 'rich' ? '리치' : (localStorage.getItem(KEYS.adminMode) === 'true' ? partnerName : getFullName());
+    line.style.cssText = isMine
+      ? 'align-self:flex-end;background:#dcfce7;color:#065f46;padding:4px 9px;border-radius:10px;max-width:85%;word-break:break-word;'
+      : 'align-self:flex-start;background:#fff;border:1px solid #e2e8f0;color:#0f172a;padding:4px 9px;border-radius:10px;max-width:85%;word-break:break-word;';
     line.textContent = `${who}: ${m.text || '(사진)'}`;
     gameMiniMsgs.appendChild(line);
   });
@@ -3353,15 +3389,106 @@ function pushGameChat(text) {
   renderMessages();
 }
 
+const gamePresenceBar = document.getElementById('gamePresenceBar');
+const gamePresenceText = document.getElementById('gamePresenceText');
+const incomingInviteBar = document.getElementById('incomingInviteBar');
+const incomingInviteText = document.getElementById('incomingInviteText');
+const incomingInviteAcceptBtn = document.getElementById('incomingInviteAcceptBtn');
+let lastSeenInviteRowId = 0;
+let pendingIncomingInvite = null;
+let gamePresenceState = { user: 0, rich: 0 };
+
+async function sendGamePresence(isOpen) {
+  if (!sbOnline) return;
+  const rid = getActiveRoomId();
+  if (!rid) return;
+  const myRole = getMyChatRole();
+  const myName = myRole === 'rich' ? '리치' : getFullName();
+  gamePresenceState[myRole] = isOpen ? Date.now() : 0;
+  updateGamePresenceUi();
+  await sbFetch('richtalk_messages', {
+    method: 'POST',
+    body: JSON.stringify({
+      room_id: rid,
+      role: 'game_presence',
+      text: JSON.stringify({ role: myRole, name: myName, open: isOpen, ts: Date.now() })
+    })
+  });
+}
+
+function applyGamePresenceRows(rows) {
+  const now = Date.now();
+  const latest = { user: 0, rich: 0 };
+  rows.forEach(r => {
+    try {
+      const d = JSON.parse(r.text || '{}');
+      const created = r.created_at ? new Date(r.created_at).getTime() : (d.ts || 0);
+      if (d.role === 'user' || d.role === 'rich') {
+        latest[d.role] = d.open ? created : 0;
+      }
+    } catch {}
+  });
+  gamePresenceState = latest;
+  updateGamePresenceUi();
+}
+
+function updateGamePresenceUi() {
+  if (!gamePresenceBar || !gamePresenceText) return;
+  const now = Date.now();
+  const userOn = gamePresenceState.user && (now - gamePresenceState.user) < 35000;
+  const richOn = gamePresenceState.rich && (now - gamePresenceState.rich) < 35000;
+  const partnerName = getPartnerDisplayName();
+  if ((userOn && richOn) || pvp.active) {
+    gamePresenceBar.style.cssText = 'margin-top:6px;padding:7px 10px;border-radius:10px;background:#ecfdf5;border:1.5px solid #10b981;color:#065f46;font-size:12px;font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:6px;';
+    gamePresenceText.textContent = `🟢 둘 다 게임 접속 중! (리치 🟢 · ${localStorage.getItem(KEYS.adminMode) === 'true' ? partnerName : getFullName()} 🟢)`;
+  } else {
+    const myRole = getMyChatRole();
+    const otherOn = myRole === 'rich' ? userOn : richOn;
+    gamePresenceBar.style.cssText = 'margin-top:6px;padding:7px 10px;border-radius:10px;background:#fefce8;border:1px solid #fde047;color:#854d0e;font-size:12px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:6px;';
+    gamePresenceText.textContent = otherOn
+      ? `🟢 ${partnerName}님이 게임 접속 중 · 1:1 대결 초대해 보세요!`
+      : `🟡 나만 게임 접속 중 · [⚔️ 1:1 대결 초대]를 눌러 보세요`;
+  }
+}
+
+function checkIncomingInviteBanner(invRow) {
+  if (!invRow || invRow.id <= lastSeenInviteRowId) return;
+  lastSeenInviteRowId = invRow.id;
+  let inv = {};
+  try { inv = JSON.parse(invRow.text || '{}'); } catch {}
+  if (!inv.game || inv.fromRole === getMyChatRole()) return;
+  pendingIncomingInvite = inv;
+  if (incomingInviteBar && incomingInviteText) {
+    incomingInviteText.textContent = `⚔️ ${inv.fromName || '상대방'}님이 [${getGameTitle(inv.game)}] 1:1 대결을 신청했어요!`;
+    incomingInviteBar.classList.remove('hidden');
+    gamePanel.classList.remove('hidden');
+  }
+}
+
+if (incomingInviteAcceptBtn) {
+  incomingInviteAcceptBtn.addEventListener('click', async () => {
+    if (!pendingIncomingInvite) return;
+    const g = pendingIncomingInvite.game;
+    incomingInviteBar.classList.add('hidden');
+    await acceptPvpInvite(g);
+  });
+}
+
 toggleGameBtn.addEventListener('click', () => {
   gamePanel.classList.toggle('hidden');
-  if (!gamePanel.classList.contains('hidden')) {
+  const isOpen = !gamePanel.classList.contains('hidden');
+  if (isOpen) {
     drawFortress();
+    renderGameMiniChat();
+    sendGamePresence(true);
+  } else {
+    sendGamePresence(false);
   }
 });
 
 closeGameBtn.addEventListener('click', () => {
   gamePanel.classList.add('hidden');
+  sendGamePresence(false);
 });
 
 gameTabs.forEach(tab => {
@@ -3404,6 +3531,13 @@ invitePvpBtn.addEventListener('click', async () => {
   const myRole = getMyChatRole();
   const myName = myRole === 'rich' ? '리치' : getFullName();
   const payload = { game: currentGameTab, fromRole: myRole, fromName: myName };
+  invitePvpBtn.textContent = '⏳ 초대 보냄!';
+  setTimeout(() => { invitePvpBtn.textContent = '⚔️ 1:1 대결 초대'; }, 2500);
+  if (gamePresenceBar && gamePresenceText) {
+    gamePresenceBar.style.cssText = 'margin-top:6px;padding:7px 10px;border-radius:10px;background:#eff6ff;border:1px solid #93c5fd;color:#1e40af;font-size:12px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:6px;';
+    gamePresenceText.textContent = `⏳ [${getGameTitle(currentGameTab)}] 1:1 대결 초대를 보냈어요! 상대 수락 대기 중...`;
+  }
+  await sendGamePresence(true);
   if (sbOnline) {
     const rid = getActiveRoomId();
     await sbFetch('richtalk_messages', {
@@ -3419,6 +3553,8 @@ invitePvpBtn.addEventListener('click', async () => {
 });
 
 async function acceptPvpInvite(game) {
+  if (incomingInviteBar) incomingInviteBar.classList.add('hidden');
+  await sendGamePresence(true);
   const matchId = 'm_' + Date.now().toString(36);
   let state = {};
   if (game === 'omok') {
@@ -3443,6 +3579,7 @@ function applyPvpSync(payload) {
   if (!payload || !payload.game || !payload.state) return;
   pvp = { active: !payload.state.over, game: payload.game, turn: payload.turn, matchId: payload.matchId };
   updatePvpBadge();
+  updateGamePresenceUi();
   gamePanel.classList.remove('hidden');
   switchGameTab(payload.game);
   const myRole = getMyChatRole();
