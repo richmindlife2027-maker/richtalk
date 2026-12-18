@@ -1290,7 +1290,12 @@ body {
         <button id="clearBroadcastPhotoBtn" type="button" class="ghost-btn" style="min-height:24px;padding:0 8px;font-size:11px;">삭제</button>
       </div>
       <div id="broadcastStatus" style="font-size:12px;color:var(--accent-deep);font-weight:700;min-height:16px;"></div>
+      <div class="game-tabs" style="grid-template-columns:repeat(2,1fr);margin:4px 0;">
+        <button id="adminTabRooms" class="game-tab active" type="button">💬 1:1 방 목록</button>
+        <button id="adminTabMembers" class="game-tab" type="button">📋 가입자 프로필</button>
+      </div>
       <div id="queueList" class="queue-list"></div>
+      <div id="memberProfileList" class="queue-list hidden"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
         <button id="addGuestRoomBtn" class="ghost-btn" type="button" style="background:var(--accent-soft);color:var(--accent-deep);">+ 새 손님 방 추가 (테스트)</button>
       </div>
@@ -1783,6 +1788,9 @@ const clearBroadcastPhotoBtn = document.getElementById('clearBroadcastPhotoBtn')
 const adminPhotoInput = document.getElementById('adminPhotoInput');
 const adminOnlineCount = document.getElementById('adminOnlineCount');
 const adminChatOnline = document.getElementById('adminChatOnline');
+const adminTabRooms = document.getElementById('adminTabRooms');
+const adminTabMembers = document.getElementById('adminTabMembers');
+const memberProfileList = document.getElementById('memberProfileList');
 const addGuestRoomBtn = document.getElementById('addGuestRoomBtn');
 const goLobbyBtn = document.getElementById('goLobbyBtn');
 
@@ -1954,13 +1962,15 @@ async function sbLoadMessages(roomId, forceRender = false) {
   if (!sbOnline || !roomId) return;
   const rows = await sbFetch(`richtalk_messages?room_id=eq.${encodeURIComponent(roomId)}&select=*&order=id.asc`);
   if (!Array.isArray(rows)) return;
-  const mapped = rows.map(r => ({
-    id: r.id,
-    role: r.role,
-    text: r.text || '',
-    image: r.image || '',
-    time: formatDbTime(r.created_at)
-  }));
+  const mapped = rows
+    .filter(r => r.role !== 'profile_meta')
+    .map(r => ({
+      id: r.id,
+      role: r.role,
+      text: r.text || '',
+      image: r.image || '',
+      time: formatDbTime(r.created_at)
+    }));
   const sig = `${roomId}:${mapped.length}:${mapped.length ? mapped[mapped.length - 1].id : 0}`;
   if (forceRender || sig !== lastMsgRenderSig) {
     lastMsgRenderSig = sig;
@@ -2084,11 +2094,21 @@ function openRoomById(roomId) {
 async function renderLobbyFromServer() {
   const rooms = await sbLoadRooms();
   if (!rooms) return;
+  const metaRows = await sbFetch('richtalk_messages?role=eq.profile_meta&select=room_id,text,id&order=id.desc');
+  const metaMap = {};
+  if (Array.isArray(metaRows)) {
+    metaRows.forEach(m => {
+      if (!metaMap[m.room_id]) {
+        try { metaMap[m.room_id] = JSON.parse(m.text || '{}'); } catch {}
+      }
+    });
+  }
   const isAdmin = localStorage.getItem(KEYS.adminMode) === 'true';
   lobbyAdminPanel.classList.toggle('hidden', !isAdmin);
   queueCountText.textContent = String(rooms.length);
   adminOnlineCount.textContent = `👥 접속자 ${rooms.length} / 10`;
   queueList.innerHTML = '';
+  memberProfileList.innerHTML = '';
 
   rooms.forEach((r, idx) => {
     const div = document.createElement('div');
@@ -2103,8 +2123,53 @@ async function renderLobbyFromServer() {
     `;
     div.addEventListener('click', () => openRoomById(r.id));
     queueList.appendChild(div);
+
+    const meta = metaMap[r.id] || {};
+    const joined = r.created_at ? formatDbTime(r.created_at) : '-';
+    const birthText = r.birth_year ? `${r.birth_year}년생` : '미입력';
+    const card = document.createElement('div');
+    card.className = 'queue-item';
+    card.style.flexDirection = 'column';
+    card.style.alignItems = 'stretch';
+    card.style.gap = '6px';
+
+    const topRow = document.createElement('div');
+    topRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;';
+    const titleEl = document.createElement('div');
+    titleEl.style.cssText = 'font-weight:800;font-size:13.5px;';
+    titleEl.textContent = `#${idx + 1} ${r.guest_name}님 · ${birthText}${r.mbti ? ` · ${r.mbti}` : ''}`;
+    const enterBtnEl = document.createElement('button');
+    enterBtnEl.type = 'button';
+    enterBtnEl.className = 'mini-link-btn';
+    enterBtnEl.textContent = '💬 방 입장';
+    enterBtnEl.addEventListener('click', () => openRoomById(r.id));
+    topRow.appendChild(titleEl);
+    topRow.appendChild(enterBtnEl);
+
+    const detailEl = document.createElement('div');
+    detailEl.className = 'queue-sub';
+    detailEl.style.cssText = 'line-height:1.5;white-space:pre-line;';
+    detailEl.textContent = `가입: ${joined} · IP: ${r.ip_hint || '-'}\n🎵 오노추: ${meta.onochuu || '미작성'}\n✨ 관심사: ${meta.interests || '미작성'} · 🍪 간식: ${meta.snack || '미작성'}\n📝 메모: ${meta.memo || '미작성'}`;
+
+    card.appendChild(topRow);
+    card.appendChild(detailEl);
+    memberProfileList.appendChild(card);
   });
 }
+
+adminTabRooms.addEventListener('click', () => {
+  adminTabRooms.classList.add('active');
+  adminTabMembers.classList.remove('active');
+  queueList.classList.remove('hidden');
+  memberProfileList.classList.add('hidden');
+});
+
+adminTabMembers.addEventListener('click', () => {
+  adminTabMembers.classList.add('active');
+  adminTabRooms.classList.remove('active');
+  memberProfileList.classList.remove('hidden');
+  queueList.classList.add('hidden');
+});
 
 function openLobby() {
   if (isBanned()) {
@@ -2780,7 +2845,7 @@ openProfileBtn.addEventListener('click', () => {
 
 closeProfileBtn.addEventListener('click', openChat);
 
-saveProfileBtn.addEventListener('click', () => {
+saveProfileBtn.addEventListener('click', async () => {
   const nick = sanitizeNick(profNickInput.value);
   if (!nick) {
     profError.textContent = '닉네임은 최소 1글자 이상 입력해 주세요.';
@@ -2808,6 +2873,19 @@ saveProfileBtn.addEventListener('click', () => {
   localStorage.setItem(KEYS.interests, interests);
   localStorage.setItem(KEYS.snack, snack);
   localStorage.setItem(KEYS.memo, memo);
+
+  if (sbOnline) {
+    await sbEnsureRoom();
+    await sbFetch('richtalk_messages', {
+      method: 'POST',
+      headers: { 'Prefer': 'return=representation' },
+      body: JSON.stringify({
+        room_id: getMyRoomId(),
+        role: 'profile_meta',
+        text: JSON.stringify({ onochuu, interests, snack, memo })
+      })
+    });
+  }
 
   messages.push({
     role: 'info',
