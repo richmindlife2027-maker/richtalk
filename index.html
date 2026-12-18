@@ -1272,6 +1272,11 @@ body {
         <span>🔒 리치 관리자 · 1:1 채팅방 목록 (<span id="queueCountText">1</span>개)</span>
         <span class="queue-sub">내 IP 비공개</span>
       </div>
+      <form id="broadcastForm" style="display:flex;gap:6px;margin-bottom:4px;">
+        <input id="broadcastInput" class="text-input" type="text" placeholder="📢 모든 회원에게 동시에 보낼 리치 메시지..." style="min-height:40px;font-size:13.5px;" autocomplete="off">
+        <button class="send-btn" type="submit" style="min-height:40px;min-width:74px;font-size:12.5px;">전체발송</button>
+      </form>
+      <div id="broadcastStatus" style="font-size:12px;color:var(--accent-deep);font-weight:700;min-height:16px;"></div>
       <div id="queueList" class="queue-list"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
         <button id="addGuestRoomBtn" class="ghost-btn" type="button" style="background:var(--accent-soft);color:var(--accent-deep);">+ 새 손님 방 추가 (테스트)</button>
@@ -1735,6 +1740,9 @@ const queueCountText = document.getElementById('queueCountText');
 const queueList = document.getElementById('queueList');
 const lobbyAdminToggle = document.getElementById('lobbyAdminToggle');
 const lobbyAdminPanel = document.getElementById('lobbyAdminPanel');
+const broadcastForm = document.getElementById('broadcastForm');
+const broadcastInput = document.getElementById('broadcastInput');
+const broadcastStatus = document.getElementById('broadcastStatus');
 const addGuestRoomBtn = document.getElementById('addGuestRoomBtn');
 const goLobbyBtn = document.getElementById('goLobbyBtn');
 
@@ -2031,6 +2039,61 @@ addGuestRoomBtn.addEventListener('click', () => {
   rooms.push(newRoom);
   saveRooms(rooms);
   openLobby();
+});
+
+const GUEST_REPLIES = [
+  '헐 리치야 반가워!! 나 방금 답장 바로 보냈어 💚',
+  'ㅋㅋㅋ 완전 공감! 오늘도 화이팅하자!',
+  '우와 내 방에도 동시에 왔네?! 신기하다 ✨',
+  '리치 말 들으니까 기분 확 좋아졌어 ㅎㅎ'
+];
+
+broadcastForm.addEventListener('submit', e => {
+  e.preventDefault();
+  const txt = broadcastInput.value.trim();
+  if (!txt) return;
+  const s = checkSafety(txt);
+  if (s.blocked) {
+    broadcastStatus.textContent = `🚫 [${s.category}] 차단됨 — 안전한 내용만 보낼 수 있어요.`;
+    return;
+  }
+  const rooms = ensureMyRoom();
+  const t = nowTime();
+  rooms.forEach(r => {
+    if (!Array.isArray(r.msgs)) r.msgs = [];
+    r.msgs.push({ role: 'rich', text: `📢 ${txt}`, time: t });
+  });
+  saveRooms(rooms);
+  // 현재 활성 방이 room_me 등인 경우 messages 동기화
+  const cur = rooms.find(r => r.id === getActiveRoomId());
+  if (cur) {
+    messages = cur.msgs;
+    localStorage.setItem(KEYS.msgs, JSON.stringify(messages));
+  }
+  broadcastInput.value = '';
+  broadcastStatus.textContent = `✅ ${rooms.length}개 방에 동시 발송 완료! (잠시 후 손님 답장이 도착해요)`;
+  openLobby();
+
+  // 테스트 손님 방들에서 0.8초 뒤 개별 1:1 답장 도착 시뮬레이션
+  setTimeout(() => {
+    const updated = loadRooms();
+    let replied = 0;
+    updated.forEach(r => {
+      if (r.id !== 'room_me') {
+        r.msgs.push({
+          role: 'user',
+          text: GUEST_REPLIES[Math.floor(Math.random() * GUEST_REPLIES.length)],
+          time: nowTime()
+        });
+        replied += 1;
+      }
+    });
+    if (replied > 0) {
+      saveRooms(updated);
+      broadcastStatus.textContent = `💬 ${replied}명의 회원이 1:1 답장을 보냈어요! 방을 눌러 확인해 보세요.`;
+      openLobby();
+    }
+  }, 850);
 });
 
 function renderOnochuuBar() {
