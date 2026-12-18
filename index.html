@@ -1295,7 +1295,10 @@ body {
         <button id="clearBroadcastPhotoBtn" type="button" class="ghost-btn" style="min-height:24px;padding:0 8px;font-size:11px;">삭제</button>
       </div>
       <div id="broadcastStatus" style="font-size:12px;color:var(--accent-deep);font-weight:700;min-height:16px;"></div>
-      <button id="openMembersPageBtn" class="ghost-btn" type="button" style="width:100%;min-height:42px;background:var(--surface-2);color:var(--accent-deep);font-weight:800;">📋 가입자 목록 페이지 열기 (<span id="membersPageCount">1</span>명)</button>
+      <div style="display:flex;gap:8px;width:100%;">
+        <button id="openFeedPageBtn" class="ghost-btn" type="button" style="flex:1;min-height:42px;background:#ecfdf5;border:1.5px solid #10b981;color:#065f46;font-weight:800;">📢 전체 통합 피드방</button>
+        <button id="openMembersPageBtn" class="ghost-btn" type="button" style="flex:1;min-height:42px;background:var(--surface-2);color:var(--accent-deep);font-weight:800;">📋 가입자 목록 (<span id="membersPageCount">1</span>명)</button>
+      </div>
       <div id="queueList" class="queue-list"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
         <button id="addGuestRoomBtn" class="ghost-btn" type="button" style="background:var(--accent-soft);color:var(--accent-deep);">+ 새 손님 방 추가 (테스트)</button>
@@ -1585,6 +1588,23 @@ body {
     </form>
   </section>
 
+  <!-- 6-2-b. 관리자 전용 전체 통합 피드방 (가입자 전원 메시지를 한 화면에서 실시간 모아보기) -->
+  <section id="adminFeedScreen" class="chat-screen hidden">
+    <header class="sub-header">
+      <button id="closeFeedPageBtn" class="ghost-btn" type="button">← 로비</button>
+      <h2 style="font-size:15.5px;font-weight:800;">📢 전체 통합 피드방</h2>
+      <span id="feedScreenBadge" class="proto-pill">실시간</span>
+    </header>
+    <div style="font-size:12px;color:#065f46;background:#ecfdf5;border-bottom:1px solid #a7f3d0;padding:7px 14px;font-weight:700;">
+      회원들 눈에는 1:1 방으로만 보이고, 여기서는 모든 회원 메시지를 나만 한눈에 모아 봅니다.
+    </div>
+    <div id="adminFeedWrap" class="messages-wrap"></div>
+    <form id="adminFeedForm" class="input-bar" style="padding:10px 12px;">
+      <input id="adminFeedInput" class="text-input" type="text" placeholder="📢 가입자 전원에게 전체톡 동시 발송..." autocomplete="off">
+      <button class="send-btn" type="submit">전체발송</button>
+    </form>
+  </section>
+
   <!-- 6-2. 관리자 전용 가입자 목록 페이지 (회원은 볼 수 없음) -->
   <section id="adminMembersScreen" class="profile-screen hidden">
     <header class="sub-header">
@@ -1847,6 +1867,13 @@ const clearBroadcastPhotoBtn = document.getElementById('clearBroadcastPhotoBtn')
 const adminPhotoInput = document.getElementById('adminPhotoInput');
 const adminOnlineCount = document.getElementById('adminOnlineCount');
 const adminChatOnline = document.getElementById('adminChatOnline');
+const adminFeedScreen = document.getElementById('adminFeedScreen');
+const openFeedPageBtn = document.getElementById('openFeedPageBtn');
+const closeFeedPageBtn = document.getElementById('closeFeedPageBtn');
+const feedScreenBadge = document.getElementById('feedScreenBadge');
+const adminFeedWrap = document.getElementById('adminFeedWrap');
+const adminFeedForm = document.getElementById('adminFeedForm');
+const adminFeedInput = document.getElementById('adminFeedInput');
 const adminMembersScreen = document.getElementById('adminMembersScreen');
 const openMembersPageBtn = document.getElementById('openMembersPageBtn');
 const closeMembersPageBtn = document.getElementById('closeMembersPageBtn');
@@ -2136,6 +2163,8 @@ function startSyncLoop() {
       await renderLobbyFromServer();
     } else if (!adminMembersScreen.classList.contains('hidden') && localStorage.getItem(KEYS.adminMode) === 'true') {
       await renderMembersPage();
+    } else if (!adminFeedScreen.classList.contains('hidden') && localStorage.getItem(KEYS.adminMode) === 'true') {
+      await renderAdminFeedPage();
     }
   }, 2500);
 }
@@ -2168,6 +2197,7 @@ function showBannedScreen() {
   profileScreen.classList.add('hidden');
   mafiaScreen.classList.add('hidden');
   adminMembersScreen.classList.add('hidden');
+  adminFeedScreen.classList.add('hidden');
   memberDetailModal.classList.add('hidden');
   banConfirmModal.classList.add('hidden');
   adminPinModal.classList.add('hidden');
@@ -2320,8 +2350,103 @@ openMembersPageBtn.addEventListener('click', async () => {
   if (localStorage.getItem(KEYS.adminMode) !== 'true') return;
   lobbyScreen.classList.add('hidden');
   memberDetailModal.classList.add('hidden');
+  adminFeedScreen.classList.add('hidden');
   adminMembersScreen.classList.remove('hidden');
   await renderMembersPage();
+});
+
+async function renderAdminFeedPage() {
+  if (!adminFeedWrap) return;
+  let rooms = [];
+  let rows = [];
+  if (sbOnline) {
+    const r = await sbLoadRooms();
+    rooms = r || [];
+    const res = await sbFetch('richtalk_messages?role=in.(user,rich)&select=*&order=id.desc&limit=80');
+    if (Array.isArray(res)) rows = res.slice().reverse();
+  } else {
+    rooms = loadRooms();
+    rows = messages.filter(m => m.role === 'user' || m.role === 'rich').map(m => ({ ...m, room_id: getActiveRoomId() }));
+  }
+  const roomMap = {};
+  rooms.forEach(r => { roomMap[r.id] = r.guest_name || r.guestName || '회원'; });
+  if (feedScreenBadge) feedScreenBadge.textContent = `${rooms.length}명 연결`;
+
+  adminFeedWrap.innerHTML = '';
+  if (rows.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'system-info';
+    empty.textContent = '아직 도착한 메시지가 없어요. 아래에서 첫 전체톡을 보내 보세요!';
+    adminFeedWrap.appendChild(empty);
+    return;
+  }
+  rows.forEach(m => {
+    const row = document.createElement('div');
+    row.className = `msg-row ${m.role}`;
+    const bubble = document.createElement('div');
+    bubble.className = 'msg-bubble';
+    const who = document.createElement('div');
+    who.style.cssText = 'font-size:11px;font-weight:800;margin-bottom:3px;opacity:0.85;display:flex;justify-content:space-between;align-items:center;gap:8px;';
+    const guestName = roomMap[m.room_id] || '회원';
+    const dot = rooms.find(r => r.id === m.room_id && isRoomOnlineNow(r)) ? '🟢' : '⚪';
+    const whoLabel = document.createElement('span');
+    whoLabel.textContent = m.role === 'rich' ? `리치 → ${guestName}` : `${dot} ${guestName}님`;
+    who.appendChild(whoLabel);
+    if (m.role === 'user' && m.room_id) {
+      const jumpBtn = document.createElement('button');
+      jumpBtn.type = 'button';
+      jumpBtn.className = 'mini-link-btn';
+      jumpBtn.style.cssText = 'padding:2px 7px;font-size:10.5px;background:var(--accent-soft);color:var(--accent-deep);';
+      jumpBtn.textContent = '1:1 답장';
+      jumpBtn.addEventListener('click', () => openRoomById(m.room_id));
+      who.appendChild(jumpBtn);
+    }
+    bubble.appendChild(who);
+    if (m.image) {
+      const imgEl = document.createElement('img');
+      imgEl.src = m.image;
+      imgEl.style.cssText = 'max-width:100%;border-radius:10px;display:block;margin-bottom:4px;';
+      bubble.appendChild(imgEl);
+    }
+    if (m.text) {
+      const txt = document.createElement('div');
+      txt.textContent = m.text;
+      bubble.appendChild(txt);
+    }
+    row.appendChild(bubble);
+    adminFeedWrap.appendChild(row);
+  });
+  adminFeedWrap.scrollTop = adminFeedWrap.scrollHeight;
+}
+
+openFeedPageBtn.addEventListener('click', async () => {
+  if (localStorage.getItem(KEYS.adminMode) !== 'true') return;
+  lobbyScreen.classList.add('hidden');
+  adminMembersScreen.classList.add('hidden');
+  adminFeedScreen.classList.remove('hidden');
+  await renderAdminFeedPage();
+});
+
+closeFeedPageBtn.addEventListener('click', openLobby);
+
+adminFeedForm.addEventListener('submit', async e => {
+  e.preventDefault();
+  const txt = adminFeedInput.value.trim();
+  if (!txt) return;
+  adminFeedInput.value = '';
+  if (sbOnline) {
+    const rooms = await sbLoadRooms() || [];
+    for (const r of rooms) {
+      await sbFetch('richtalk_messages', {
+        method: 'POST',
+        body: JSON.stringify({ room_id: r.id, role: 'rich', text: txt })
+      });
+    }
+    await renderAdminFeedPage();
+  } else {
+    messages.push({ role: 'rich', text: txt, time: nowTime() });
+    renderAdminFeedPage();
+  }
 });
 
 closeMembersPageBtn.addEventListener('click', openLobby);
@@ -2372,6 +2497,7 @@ function openLobby() {
   profileScreen.classList.add('hidden');
   mafiaScreen.classList.add('hidden');
   adminMembersScreen.classList.add('hidden');
+  adminFeedScreen.classList.add('hidden');
   memberDetailModal.classList.add('hidden');
   banConfirmModal.classList.add('hidden');
   adminPinModal.classList.add('hidden');
