@@ -1,0 +1,3169 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>리치톡 — 온라인에서 리치를 만나요</title>
+<meta property="og:title" content="리치톡 — 온라인에서 리치를 만나요 💚">
+<meta property="og:description" content="초록색 ㄹ 친구 리치와 나누는 1:1 프라이빗 팬톡 & 미니게임 (개냥트리스·원카드·미니오목)">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="리치톡 — 온라인에서 리치를 만나요 💚">
+<meta name="twitter:description" content="1:1 프라이빗 팬톡 & 개냥트리스·원카드·미니오목 무료 오픈!">
+<style>
+/*
+  Three things this page could be:
+  1. A glowing emerald backstage pass & VIP fan lounge for meeting Rich online
+  2. A mint-green arcade gacha capsule booth
+  3. A glossy idol photo-card diary
+  Chosen: #1 — Emerald backstage VIP fan-chat lounge.
+  Ground: soft mint-cream (#eefaf3) in light mode, deep emerald-night (#0c1913) in dark mode,
+  anchored by Rich's signature green (#0fb977) and crisp chat bubbles.
+*/
+
+:root {
+  --bg: #eefaf3;
+  --surface: #ffffff;
+  --surface-2: #e2f5ea;
+  --ink: #10241b;
+  --muted: #527264;
+  --accent: #0fb977;
+  --accent-deep: #098e5b;
+  --accent-soft: #d7f7e7;
+  --gold: #f59e0b;
+  --danger: #e11d48;
+  --danger-soft: #ffe4e6;
+  --border: rgba(16, 36, 27, 0.09);
+  --shadow: 0 10px 28px rgba(15, 185, 119, 0.14);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0c1913;
+    --surface: #13251d;
+    --surface-2: #193226;
+    --ink: #ecf9f2;
+    --muted: #8fb3a2;
+    --accent: #22d38d;
+    --accent-deep: #10b981;
+    --accent-soft: rgba(34, 211, 141, 0.16);
+    --gold: #fbbf24;
+    --danger: #fb7185;
+    --danger-soft: rgba(251, 113, 133, 0.16);
+    --border: rgba(236, 249, 242, 0.1);
+    --shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  }
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+  overflow-x: hidden;
+}
+
+body {
+  display: flex;
+  justify-content: center;
+}
+
+.app-shell {
+  width: 100%;
+  max-width: 540px;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  position: relative;
+}
+
+@media (min-width: 720px) {
+  .app-shell {
+    margin: 16px 0;
+    height: calc(100dvh - 32px);
+    border-radius: 28px;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+}
+
+/* Rich Character SVG */
+.rich-avatar {
+  width: 68px;
+  height: 68px;
+  border-radius: 22px;
+  background: linear-gradient(145deg, #2be39b, #089c63);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 8px 18px rgba(15, 185, 119, 0.28);
+  flex-shrink: 0;
+}
+
+.rich-avatar.sm {
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  box-shadow: 0 4px 10px rgba(15, 185, 119, 0.22);
+}
+
+.rich-avatar .blink {
+  transform-origin: center;
+  animation: blink 4.2s infinite;
+}
+
+@keyframes blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(0.1); }
+}
+
+/* Gate Screen */
+.gate-screen {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 18px calc(28px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.hero-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 20px 18px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.proto-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.hero-title {
+  font-family: 'Jua', 'Pretendard', sans-serif;
+  font-size: 25px;
+  line-height: 1.25;
+  margin: 0;
+}
+
+.hero-sub {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.ticket-box {
+  width: 100%;
+  background: var(--surface-2);
+  border-radius: 16px;
+  padding: 13px 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+}
+
+.ticket-label {
+  font-size: 12.5px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.ticket-name {
+  font-size: 15px;
+  font-weight: 800;
+  margin-top: 2px;
+}
+
+.ticket-price {
+  font-family: 'Jua', sans-serif;
+  font-size: 21px;
+  color: var(--accent-deep);
+  white-space: nowrap;
+}
+
+.setup-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.field-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.char-count {
+  font-size: 13px;
+  color: var(--accent-deep);
+  font-weight: 700;
+}
+
+.text-input, .text-area {
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.text-area {
+  min-height: 76px;
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.text-input:focus, .text-area:focus {
+  border-color: var(--accent);
+}
+
+.title-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.title-btn {
+  min-height: 48px;
+  border-radius: 14px;
+  border: 2px solid var(--border);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 15.5px;
+  font-weight: 800;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.title-btn.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+
+.preview-strip {
+  background: var(--surface-2);
+  border-radius: 14px;
+  padding: 11px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+}
+
+.preview-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.preview-name {
+  font-family: 'Jua', sans-serif;
+  font-size: 18px;
+  color: var(--accent-deep);
+}
+
+/* MBTI Grid */
+.mbti-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.mbti-btn {
+  min-height: 58px;
+  padding: 6px 4px;
+  border-radius: 14px;
+  border: 2px solid var(--border);
+  background: var(--bg);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.mbti-btn.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.mbti-code {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+}
+
+.mbti-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  font-size: 11px;
+  color: #ffffff;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.mbti-avatar.xs {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  font-size: 9px;
+}
+
+.mbti-avatar.lg {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  font-size: 12px;
+}
+
+.safety-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 14px 16px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.safety-card strong {
+  color: var(--ink);
+  display: block;
+  margin-bottom: 3px;
+  font-size: 13.5px;
+}
+
+.primary-btn {
+  width: 100%;
+  min-height: 52px;
+  border: none;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #13c981, #099a61);
+  color: #ffffff;
+  font-size: 16.5px;
+  font-weight: 800;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(15, 185, 119, 0.28);
+}
+
+.primary-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.error-msg {
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 700;
+  min-height: 18px;
+}
+
+/* Chat Screen */
+.chat-screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.chat-header {
+  padding: 12px 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.header-meta {
+  min-width: 0;
+}
+
+.header-title {
+  font-family: 'Jua', sans-serif;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.online-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.header-sub {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.header-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.ghost-btn {
+  min-height: 38px;
+  padding: 0 11px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.safety-banner {
+  background: var(--surface-2);
+  padding: 7px 14px;
+  font-size: 12px;
+  color: var(--accent-deep);
+  font-weight: 700;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.lobby-screen {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 18px calc(28px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lobby-status-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 18px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+
+.status-pill.busy {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.queue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.queue-item {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 11px 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.queue-item.me {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.queue-sub {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.admin-bar {
+  margin: 8px 12px 0;
+  padding: 9px 12px;
+  background: #1e293b;
+  color: #f8fafc;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.admin-ip {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  color: #94a3b8;
+}
+
+.admin-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.bye-btn {
+  min-height: 30px;
+  padding: 0 11px;
+  border: none;
+  border-radius: 10px;
+  background: #e11d48;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.unban-btn {
+  min-height: 30px;
+  padding: 0 9px;
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 10px;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.banned-box {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 28px 22px;
+  gap: 12px;
+}
+
+.banned-box h2 {
+  margin: 0;
+  font-family: 'Jua', sans-serif;
+  font-size: 22px;
+  color: var(--danger);
+}
+
+.banned-box p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.notice-bar {
+  margin: 8px 12px 0;
+  padding: 9px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-decoration: none;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.notice-bar:active {
+  transform: scale(0.99);
+}
+
+.notice-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notice-arrow {
+  color: var(--accent-deep);
+  font-size: 12px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+/* Onochuu Banner */
+.onochuu-bar {
+  margin: 8px 12px 0;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.onochuu-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.onochuu-kicker {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--accent-deep);
+}
+
+.onochuu-song {
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 1px;
+}
+
+.onochuu-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.mini-link-btn {
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.messages-wrap {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.msg-row {
+  display: flex;
+  flex-direction: column;
+  max-width: 84%;
+  gap: 4px;
+}
+
+.msg-row.rich {
+  align-self: flex-start;
+}
+
+.msg-row.user {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.msg-sender {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  padding: 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.bubble {
+  padding: 11px 14px;
+  border-radius: 18px;
+  font-size: 15px;
+  line-height: 1.48;
+  word-break: break-word;
+  white-space: pre-line;
+}
+
+.msg-row.rich .bubble {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top-left-radius: 6px;
+}
+
+.msg-row.user .bubble {
+  background: var(--accent);
+  color: #ffffff;
+  border-top-right-radius: 6px;
+}
+
+.msg-time {
+  font-size: 11px;
+  color: var(--muted);
+  padding: 0 4px;
+}
+
+.system-alert {
+  align-self: center;
+  max-width: 92%;
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-radius: 14px;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.system-info {
+  align-self: center;
+  max-width: 92%;
+  background: var(--surface-2);
+  color: var(--accent-deep);
+  border-radius: 14px;
+  padding: 9px 14px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.quick-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 8px 14px 4px;
+  scrollbar-width: none;
+}
+
+.quick-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.chip-btn {
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.composer {
+  padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.chat-input {
+  flex: 1;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 22px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 15px;
+  font-family: inherit;
+  outline: none;
+}
+
+.send-btn {
+  min-width: 58px;
+  min-height: 44px;
+  border: none;
+  border-radius: 22px;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 800;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* Profile Modal Sheet */
+.profile-screen {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 16px calc(28px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.profile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.profile-heading {
+  font-family: 'Jua', sans-serif;
+  font-size: 21px;
+  margin: 0;
+}
+
+.game-panel {
+  margin: 8px 12px 0;
+  padding: 12px;
+  background: var(--surface);
+  border: 1.5px solid var(--accent);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.game-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.game-tab {
+  min-height: 36px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.game-tab.active {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+}
+
+.game-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.fortress-canvas {
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #dff5ff 0%, #f5fcff 75%, #86efac 75%, #4ade80 100%);
+  border: 1px solid var(--border);
+  display: block;
+}
+
+.fortress-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.angle-box {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+}
+
+.angle-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.power-meter-wrap {
+  width: 100%;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.power-meter-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #22c55e, #f59e0b, #ef4444);
+  transition: width 0.03s linear;
+}
+
+.hold-fire-btn {
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  border: 3px solid #ffffff;
+  background: radial-gradient(circle at 30% 30%, #2be39b, #089c63);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 900;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(15, 185, 119, 0.35);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.15;
+}
+
+.hold-fire-btn.charging {
+  transform: scale(0.93);
+  background: radial-gradient(circle at 30% 30%, #fbbf24, #ea580c);
+}
+
+.hold-fire-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.item-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.item-btn {
+  min-height: 34px;
+  padding: 0 6px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 800;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.item-btn.armed {
+  border-color: #f59e0b;
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.item-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.card-hand {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 4px 2px;
+}
+
+.play-card {
+  min-width: 52px;
+  height: 72px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: #ffffff;
+  color: #111827;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: 14px;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.08);
+}
+
+.play-card.red {
+  color: #e11d48;
+}
+
+.play-card.disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.omok-board {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 2px;
+  background: #d9a05b;
+  padding: 6px;
+  border-radius: 12px;
+  max-width: 280px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.omok-cell {
+  aspect-ratio: 1;
+  background: #eab676;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  border: none;
+  padding: 0;
+}
+
+.stone {
+  width: 76%;
+  height: 76%;
+  border-radius: 50%;
+}
+
+.stone.black {
+  background: radial-gradient(circle at 30% 30%, #4b5563, #111827);
+}
+
+.stone.white {
+  background: radial-gradient(circle at 30% 30%, #ffffff, #cbd5e1);
+  border: 1px solid #94a3b8;
+}
+
+.mafia-screen {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 16px calc(28px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mafia-players {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.mafia-card {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  padding: 10px 6px;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.mafia-card.dead {
+  opacity: 0.42;
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+.mafia-card.selected {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.mafia-log {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 12px;
+  max-height: 210px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.hidden {
+  display: none !important;
+}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- 1. 입장 & 이용권 화면 -->
+  <section id="gateScreen" class="gate-screen">
+    <div class="hero-card">
+      <div class="rich-avatar" aria-label="리치 캐릭터">
+        <svg width="42" height="42" viewBox="0 0 64 64" fill="none">
+          <path d="M16 14H46V28H20V38H48V50H16" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+          <g class="blink">
+            <circle cx="26" cy="21" r="3" fill="#0b3d28"/>
+            <circle cx="38" cy="21" r="3" fill="#0b3d28"/>
+          </g>
+        </svg>
+      </div>
+      <span class="proto-pill">✨ 온라인 팬톡 · 프로토타입</span>
+      <h1 class="hero-title">온라인에서 리치를<br>만날 수 있어요!</h1>
+      <p class="hero-sub">초록색 ㄹ 친구 리치와 나누는 1:1 프라이빗 팬톡.<br>내 MBTI와 오노추를 등록하고 리치랑 수다 떨어 보세요.</p>
+      <div class="ticket-box">
+        <div>
+          <div class="ticket-label">1:1 팬톡 오픈 기념</div>
+          <div class="ticket-name">리치 프라이빗 톡 패스</div>
+        </div>
+        <div class="ticket-price">무료</div>
+      </div>
+    </div>
+
+    <div class="setup-card">
+      <div>
+        <div class="field-head">
+          <label for="gateNickInput">내 닉네임 (최대 4글자)</label>
+          <span id="gateCharCount" class="char-count">0 / 4</span>
+        </div>
+        <input id="gateNickInput" class="text-input" type="text" maxlength="4" placeholder="예: 별빛, 달빛, 초록" autocomplete="off">
+      </div>
+
+      <div>
+        <div class="field-head">
+          <label for="gateBirthInput">태어난 연도 (4자리 · 1977~2012년생)</label>
+          <span style="font-size:12px;color:var(--muted);font-weight:600;">10대~40대 전용</span>
+        </div>
+        <input id="gateBirthInput" class="text-input" type="text" inputmode="numeric" maxlength="4" placeholder="예: 1998" autocomplete="off">
+      </div>
+
+      <div>
+        <div class="field-head">
+          <span>성별 고르기</span>
+          <span style="font-size:12px;color:var(--muted);font-weight:600;">여자면 공주님 · 남자면 왕자님</span>
+        </div>
+        <div class="title-grid">
+          <button type="button" class="title-btn active" data-gate-title="공주">👩 여자 (공주님)</button>
+          <button type="button" class="title-btn" data-gate-title="왕자">👨 남자 (왕자님)</button>
+        </div>
+      </div>
+
+      <div class="preview-strip">
+        <span style="color:var(--muted);font-weight:600;">환영 인사 미리보기</span>
+        <span id="gatePreviewName" class="preview-name">○○공주님 어서 오세요</span>
+      </div>
+
+      <div id="gateError" class="error-msg"></div>
+
+      <button id="enterBtn" class="primary-btn" type="button" disabled>대기실 입장하기</button>
+    </div>
+
+    <div class="safety-card">
+      <strong>🛡️ 클린 팬톡 안전모드 자동 가동</strong>
+      음란성·성적 표현, 불법·범죄, 사행성·도박, 폭력·협박·자해, 외부 연락처 유도 채팅은 전송 즉시 차단됩니다.
+    </div>
+  </section>
+
+  <!-- 1-2. 1:1 방 목록 / 로비 화면 -->
+  <section id="lobbyScreen" class="lobby-screen hidden">
+    <div class="lobby-status-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <span id="roomStatusPill" class="status-pill">🟢 내 1:1 전용 방 준비 완료</span>
+        <button id="lobbyAdminToggle" class="ghost-btn" type="button">리치</button>
+      </div>
+      <h2 id="lobbyTitle" class="hero-title" style="font-size:22px;">리치톡 방 목록</h2>
+      <p id="lobbyDesc" class="hero-sub">접속자마다 <strong>각자 독립된 1:1 방</strong>이 열려 다른 사람과 섞이지 않아요.</p>
+      <button id="enterRoomBtn" class="primary-btn" type="button">🚪 내 1:1 대화방 들어가기</button>
+      <button id="enterMafiaBtn" class="ghost-btn" type="button" style="width:100%;min-height:46px;font-size:14.5px;background:var(--surface-2);color:var(--accent-deep);">🕵️ 6인 마피아 게임방 들어가기 (부족 시 AI 충원)</button>
+    </div>
+
+    <!-- 리치 관리자 전용: 채팅 걸어온 접속자별 1:1 방 목록 (관리자 모드 ON일 때만 노출) -->
+    <div id="lobbyAdminPanel" class="setup-card hidden" style="border:2px solid var(--accent);">
+      <div class="field-head" style="margin-bottom:2px;">
+        <span>🔒 리치 관리자 · 1:1 채팅방 목록 (<span id="queueCountText">1</span>개)</span>
+        <span class="queue-sub">내 IP 비공개</span>
+      </div>
+      <div id="queueList" class="queue-list"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+        <button id="addGuestRoomBtn" class="ghost-btn" type="button" style="background:var(--accent-soft);color:var(--accent-deep);">+ 새 손님 방 추가 (테스트)</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 리치 1:1 채팅 화면 -->
+  <section id="chatScreen" class="chat-screen hidden">
+    <header class="chat-header">
+      <div class="header-left">
+        <div class="rich-avatar sm" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 64 64" fill="none">
+            <path d="M16 14H46V28H20V38H48V50H16" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+            <g class="blink">
+              <circle cx="26" cy="21" r="3" fill="#0b3d28"/>
+              <circle cx="38" cy="21" r="3" fill="#0b3d28"/>
+            </g>
+          </svg>
+        </div>
+        <div class="header-meta">
+          <div id="richHeaderTitle" class="header-title">리치 <span class="online-dot"></span></div>
+          <div id="userBadge" class="header-sub">별빛공주님 · 무료 이용 중</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="toggleGameBtn" class="ghost-btn" type="button">🎮 게임</button>
+        <button id="goLobbyBtn" class="ghost-btn" type="button">방 목록</button>
+        <button id="openProfileBtn" class="ghost-btn" type="button">프로필</button>
+      </div>
+    </header>
+
+    <div class="safety-banner">
+      <span>🛡️ 음란·불법·도박·폭력 자동 차단 ON</span>
+      <span id="warnCounter">경고 0 / 3</span>
+    </div>
+
+    <!-- 리치 관리자 전용 바: 일반 접속자에게는 보이지 않으며 관리자 본인 IP는 비공개 -->
+    <div id="adminBar" class="admin-bar hidden">
+      <div>
+        <div>🔒 리치 관리자 · 1:1 방 제어</div>
+        <div id="adminIpText" class="admin-ip">상대방 IP: 확인 중 (내 IP 비공개)</div>
+      </div>
+      <div class="admin-actions">
+        <button id="byeBtn" class="bye-btn" type="button">👋 안녕</button>
+      </div>
+    </div>
+
+    <!-- 기본 공지 (리틀리 링크) -->
+    <a class="notice-bar" href="https://litt.ly/oddyouthworld" target="_blank" rel="noopener">
+      <span class="notice-left">📢 <strong>공지</strong> 리치의 애정템·간식 모음 (litt.ly/oddyouthworld)</span>
+      <span class="notice-arrow">열기 →</span>
+    </a>
+
+    <!-- 1:1 미니게임 서랍 (개냥트리스 · 원카드 · 9x9 오목) -->
+    <div id="gamePanel" class="game-panel hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:13px;font-weight:800;">🎮 리치와 1:1 미니게임</span>
+        <button id="closeGameBtn" class="ghost-btn" type="button" style="min-height:28px;padding:0 9px;font-size:11px;">닫기</button>
+      </div>
+      <div class="game-tabs">
+        <button class="game-tab active" type="button" data-gtab="fortress">🐶🐱 개냥트리스</button>
+        <button class="game-tab" type="button" data-gtab="onecard">🃏 원카드</button>
+        <button class="game-tab" type="button" data-gtab="omok">⚫ 미니오목</button>
+      </div>
+
+      <!-- 1) 개냥트리스 -->
+      <div id="tabFortress">
+        <div class="game-head">
+          <span id="fortHpText">🐶 나 100 · 🐱 리치 100</span>
+          <span id="fortWindText">💨 바람: 0</span>
+        </div>
+        <canvas id="fortCanvas" class="fortress-canvas" width="360" height="210" style="margin-top:6px;"></canvas>
+        <div class="item-row">
+          <button id="itemDoubleBtn" class="item-btn" type="button">🔥 2연발 (1)</button>
+          <button id="itemBigBtn" class="item-btn" type="button">💣 빅뼈 (1)</button>
+          <button id="itemHealBtn" class="item-btn" type="button">🩹 힐+25 (1)</button>
+        </div>
+        <div class="fortress-controls" style="margin-top:8px;">
+          <div class="angle-box">
+            <div class="angle-btns">
+              <button id="angleDownBtn" class="ghost-btn" type="button" style="min-height:32px;padding:0 10px;">▼</button>
+              <span>각도 <strong id="angleVal">45</strong>°</span>
+              <button id="angleUpBtn" class="ghost-btn" type="button" style="min-height:32px;padding:0 10px;">▲</button>
+              <button id="fortResetBtn" class="ghost-btn" type="button" style="min-height:32px;margin-left:auto;">새 판</button>
+            </div>
+            <div style="font-size:11px;color:var(--muted);">파워 게이지: <span id="powerVal">0</span>% (동그란 버튼 꾹!)</div>
+            <div class="power-meter-wrap"><div id="powerMeterFill" class="power-meter-fill"></div></div>
+          </div>
+          <button id="fireBtn" class="hold-fire-btn" type="button">🦴<br>꾹!</button>
+        </div>
+      </div>
+
+      <!-- 2) 미니 원카드 -->
+      <div id="tabOnecard" class="hidden">
+        <div class="game-head">
+          <span id="ocStatusText">내 차례! 같은 무늬/숫자를 내세요</span>
+          <span id="ocRivalText">리치 패: 5장</span>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:center;gap:14px;margin:8px 0;">
+          <div style="text-align:center;">
+            <div style="font-size:11px;color:var(--muted);margin-bottom:3px;">바닥 카드</div>
+            <div id="ocTopCard" class="play-card" style="margin:0 auto;"></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <button id="ocDrawBtn" class="ghost-btn" type="button">카드 뽑기</button>
+            <button id="ocResetBtn" class="ghost-btn" type="button">새 판</button>
+          </div>
+        </div>
+        <div style="font-size:11.5px;color:var(--muted);font-weight:700;">내 손패 (눌러서 내기)</div>
+        <div id="ocHand" class="card-hand"></div>
+      </div>
+
+      <!-- 3) 9x9 미니 오목 -->
+      <div id="tabOmok" class="hidden">
+        <div class="game-head" style="margin-bottom:6px;">
+          <span id="omokStatusText">⚫ 내 차례 (5목 먼저 만들기!)</span>
+          <button id="omokResetBtn" class="ghost-btn" type="button" style="min-height:30px;">새 판</button>
+        </div>
+        <div id="omokBoard" class="omok-board"></div>
+      </div>
+    </div>
+
+    <!-- 오노추 배너 (유저가 저장했을 때 표시) -->
+    <div id="onochuuBar" class="onochuu-bar hidden">
+      <div class="onochuu-info">
+        <div class="onochuu-kicker">🎵 내 오노추</div>
+        <div id="onochuuSongText" class="onochuu-song"></div>
+      </div>
+    </div>
+
+    <div id="messagesWrap" class="messages-wrap"></div>
+
+    <div class="quick-chips">
+      <button class="chip-btn" type="button" data-msg="리치야 내 프로필 기억해?">내 프로필 기억해?</button>
+      <button class="chip-btn" type="button" data-msg="리치야 오늘 뭐 했어?">오늘 뭐 했어?</button>
+      <button class="chip-btn" type="button" data-msg="응원 한마디 해줘!">응원 한마디 💚</button>
+      <button class="chip-btn" type="button" data-msg="오늘 맛있는 거 먹었어?">밥 먹었어?</button>
+    </div>
+
+    <form id="chatForm" class="composer">
+      <input id="chatInput" class="chat-input" type="text" placeholder="리치에게 다정한 톡 보내기..." autocomplete="off">
+      <button id="sendBtn" class="send-btn" type="submit">전송</button>
+    </form>
+  </section>
+
+  <!-- 3. 내 프로필 설정 화면 -->
+  <section id="profileScreen" class="profile-screen hidden">
+    <div class="profile-top">
+      <h2 class="profile-heading">✨ 내 프로필 설정</h2>
+      <button id="closeProfileBtn" class="ghost-btn" type="button">채팅으로</button>
+    </div>
+
+    <div class="setup-card">
+      <div class="preview-strip">
+        <div class="preview-left">
+          <div id="profPreviewAvatar" class="mbti-avatar lg"></div>
+          <div>
+            <div id="profPreviewName" class="preview-name">별빛공주</div>
+            <div id="profPreviewMbti" style="font-size:12px;color:var(--muted);font-weight:700;">MBTI 미선택</div>
+          </div>
+        </div>
+        <span style="font-size:12px;color:var(--accent-deep);font-weight:800;">저장 시 리치 반영</span>
+      </div>
+
+      <div>
+        <div class="field-head">
+          <span>프로필 사진 (MBTI 이미지 선택)</span>
+          <span style="font-size:12px;color:var(--muted);font-weight:600;">닉네임과 별개</span>
+        </div>
+        <div id="mbtiGrid" class="mbti-grid"></div>
+      </div>
+
+      <div>
+        <div class="field-head">
+          <label for="profNickInput">닉네임 (최대 4글자)</label>
+          <span id="profCharCount" class="char-count">0 / 4</span>
+        </div>
+        <input id="profNickInput" class="text-input" type="text" maxlength="4" placeholder="최대 4글자" autocomplete="off">
+      </div>
+
+      <div>
+        <div class="field-head"><span>칭호</span></div>
+        <div class="title-grid">
+          <button type="button" class="title-btn" data-prof-title="공주">👑 공주</button>
+          <button type="button" class="title-btn" data-prof-title="왕자">👑 왕자</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="field-head">
+          <label for="onochuuInput">🎵 오노추 (텍스트 작성 · 링크 불가)</label>
+        </div>
+        <input id="onochuuInput" class="text-input" type="text" maxlength="60" placeholder="예: 밤편지 - 아이유 (링크 없이 곡명만)">
+      </div>
+
+      <div>
+        <div class="field-head">
+          <label for="interestsInput">✨ 나의 관심사</label>
+        </div>
+        <input id="interestsInput" class="text-input" type="text" maxlength="80" placeholder="예: 전시회, 그림 그리기, 맛집 투어">
+      </div>
+
+      <div>
+        <div class="field-head">
+          <label for="snackInput">🍪 좋아하는 간식</label>
+        </div>
+        <input id="snackInput" class="text-input" type="text" maxlength="60" placeholder="예: 초코볼, 소금빵, 아이스 아메리카노">
+      </div>
+
+      <div>
+        <div class="field-head">
+          <label for="memoInput">📝 기타 메모 (리치가 알아두면 좋은 것)</label>
+        </div>
+        <textarea id="memoInput" class="text-area" maxlength="160" placeholder="예: 요즘 밤늦게까지 작업해서 다정한 응원 좋아해요"></textarea>
+      </div>
+
+      <div id="profError" class="error-msg"></div>
+
+      <button id="saveProfileBtn" class="primary-btn" type="button">프로필 저장하기</button>
+      <button id="resetBtn" class="ghost-btn" type="button" style="width:100%;color:var(--danger);">전체 대화·프로필 초기화</button>
+    </div>
+  </section>
+
+  <!-- 4. 강퇴/IP 차단 화면 -->
+  <section id="bannedScreen" class="banned-box hidden">
+    <div style="font-size:44px;">🚫</div>
+    <h2>접속이 제한되었어요</h2>
+    <p id="bannedReasonText">운영 원칙 위반으로 퇴장 처리되어<br>해당 IP에서는 다시 입장할 수 없습니다.</p>
+    <button id="demoUnbanBtn" class="ghost-btn" type="button" style="margin-top:8px;">(테스트용) 차단 해제 후 돌아가기</button>
+  </section>
+
+  <!-- 5. 6인 마피아 게임방 (접속자 부족 시 AI 자동 충원) -->
+  <section id="mafiaScreen" class="mafia-screen hidden">
+    <div class="profile-top">
+      <h2 class="profile-heading">🕵️ 6인 마피아 게임방</h2>
+      <button id="exitMafiaBtn" class="ghost-btn" type="button">방 목록</button>
+    </div>
+
+    <div class="setup-card" style="padding:14px;gap:10px;">
+      <div class="game-head">
+        <span id="mafiaPhaseText">대기 중 · 6명(AI 포함) 준비 완료</span>
+        <span id="mafiaRoleBadge" class="proto-pill">역할: 미배정</span>
+      </div>
+      <div id="mafiaPlayersGrid" class="mafia-players"></div>
+      <div id="mafiaActionHint" style="font-size:12.5px;color:var(--muted);font-weight:700;">시작 버튼을 누르면 부족한 인원은 AI가 자동으로 채워져요!</div>
+      <div style="display:flex;gap:8px;">
+        <button id="mafiaActionBtn" class="primary-btn" type="button" style="min-height:44px;font-size:14.5px;">🎮 마피아 게임 시작!</button>
+        <button id="mafiaResetBtn" class="ghost-btn" type="button">새 판</button>
+      </div>
+    </div>
+
+    <div id="mafiaLog" class="mafia-log"></div>
+
+    <form id="mafiaChatForm" class="composer" style="border-radius:16px;border:1px solid var(--border);">
+      <input id="mafiaChatInput" class="chat-input" type="text" placeholder="낮 시간에 알리바이/의심 한마디..." autocomplete="off">
+      <button class="send-btn" type="submit">전송</button>
+    </form>
+  </section>
+</div>
+
+<script>
+const KEYS = {
+  entered: 'richtalk_entered',
+  nick: 'richtalk_nick',
+  birthYear: 'richtalk_birth_year',
+  title: 'richtalk_title',
+  mbti: 'richtalk_mbti',
+  onochuu: 'richtalk_onochuu',
+  interests: 'richtalk_interests',
+  snack: 'richtalk_snack',
+  memo: 'richtalk_memo',
+  warns: 'richtalk_warns',
+  msgs: 'richtalk_msgs',
+  clientIp: 'richtalk_demo_ip',
+  bannedIps: 'richtalk_banned_ips',
+  adminMode: 'richtalk_admin_mode',
+  rooms: 'richtalk_rooms',
+  activeRoomId: 'richtalk_active_room'
+};
+
+const MBTI_LIST = [
+  { code: 'ENFP', emoji: '🌈', bg: 'linear-gradient(135deg,#10b981,#059669)' },
+  { code: 'INFP', emoji: '🦋', bg: 'linear-gradient(135deg,#34d399,#0d9488)' },
+  { code: 'ENFJ', emoji: '🌻', bg: 'linear-gradient(135deg,#22c55e,#16a34a)' },
+  { code: 'INFJ', emoji: '🔮', bg: 'linear-gradient(135deg,#14b8a6,#0f766e)' },
+  { code: 'ENTP', emoji: '⚡', bg: 'linear-gradient(135deg,#8b5cf6,#6d28d9)' },
+  { code: 'INTP', emoji: '🧩', bg: 'linear-gradient(135deg,#a855f7,#7e22ce)' },
+  { code: 'ENTJ', emoji: '👑', bg: 'linear-gradient(135deg,#6366f1,#4338ca)' },
+  { code: 'INTJ', emoji: '♟️', bg: 'linear-gradient(135deg,#7c3aed,#4c1d95)' },
+  { code: 'ESFJ', emoji: '🍰', bg: 'linear-gradient(135deg,#38bdf8,#0284c7)' },
+  { code: 'ISFJ', emoji: '🧸', bg: 'linear-gradient(135deg,#60a5fa,#2563eb)' },
+  { code: 'ESTJ', emoji: '📋', bg: 'linear-gradient(135deg,#0ea5e9,#0369a1)' },
+  { code: 'ISTJ', emoji: '🧭', bg: 'linear-gradient(135deg,#3b82f6,#1d4ed8)' },
+  { code: 'ESFP', emoji: '🎉', bg: 'linear-gradient(135deg,#f59e0b,#d97706)' },
+  { code: 'ISFP', emoji: '🎨', bg: 'linear-gradient(135deg,#fb923c,#ea580c)' },
+  { code: 'ESTP', emoji: '🔥', bg: 'linear-gradient(135deg,#f97316,#c2410c)' },
+  { code: 'ISTP', emoji: '🎧', bg: 'linear-gradient(135deg,#eab308,#a16207)' }
+];
+
+const BLOCK_RULES = [
+  {
+    category: '음란성·성적 표현',
+    words: ['야동','섹스','자위','성관계','가슴','팬티','노출','조건만남','성매매','19금','야한','몸캠','변태','성기','보지','자지','유두','애무','원나잇','오피','안마방','성인물']
+  },
+  {
+    category: '불법·범죄',
+    words: ['마약','대마','필로폰','코카인','보이스피싱','대포통장','대포폰','불법','사기','몰카','해킹','위조','밀수','암거래','명의도용','스토킹']
+  },
+  {
+    category: '사행성·도박',
+    words: ['도박','토토','배팅','베팅','바카라','카지노','슬롯','홀짝','사다리','파워볼','코인리딩','주식리딩','픽스터','먹튀','사설','꽁머니','환전상']
+  },
+  {
+    category: '폭력·협박·자해',
+    words: ['죽여','죽일','패버','칼부림','폭행','살인','테러','자살','자해','학대','때려','협박','총기','폭탄','방화']
+  },
+  {
+    category: '외부 연락·금전 유도',
+    words: ['카톡아이디','카톡id','텔레그램','라인아이디','계좌번호','송금해','돈빌려','선입금']
+  }
+];
+
+function normalizeText(str) {
+  return String(str || '')
+    .toLowerCase()
+    .replace(/[\s\.,\-_~!@#$%^&*()+=|{}\[\]:;"'<>?/\\0-9]/g, '');
+}
+
+function containsUrl(text) {
+  return /(https?:\/\/|www\.|youtu\.be|youtube\.com|\.com\/|\.kr\/|\.net\/)/i.test(String(text || ''));
+}
+
+function checkSafety(text) {
+  if (containsUrl(text)) {
+    return { blocked: true, category: '외부 링크(URL) 금지' };
+  }
+  const norm = normalizeText(text);
+  const rawLower = String(text || '').toLowerCase();
+  for (const rule of BLOCK_RULES) {
+    for (const w of rule.words) {
+      if (norm.includes(w) || rawLower.includes(w)) {
+        return { blocked: true, category: rule.category };
+      }
+    }
+  }
+  return { blocked: false };
+}
+
+function sanitizeNick(raw) {
+  return raw.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 4);
+}
+
+function nowTime() {
+  const d = new Date();
+  const h = d.getHours();
+  const m = String(d.getMinutes()).padStart(2, '0');
+  const ampm = h >= 12 ? '오후' : '오전';
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${ampm} ${h12}:${m}`;
+}
+
+function getProfile() {
+  return {
+    nick: localStorage.getItem(KEYS.nick) || '별빛',
+    title: localStorage.getItem(KEYS.title) || '공주',
+    mbti: localStorage.getItem(KEYS.mbti) || '',
+    onochuu: localStorage.getItem(KEYS.onochuu) || '',
+    interests: localStorage.getItem(KEYS.interests) || '',
+    snack: localStorage.getItem(KEYS.snack) || '',
+    memo: localStorage.getItem(KEYS.memo) || ''
+  };
+}
+
+function getFullName() {
+  const p = getProfile();
+  return `${p.nick}${p.title}`;
+}
+
+function renderMbtiBadge(el, code) {
+  const item = MBTI_LIST.find(m => m.code === code);
+  if (!item) {
+    el.style.background = 'linear-gradient(135deg,#94a3b8,#64748b)';
+    el.textContent = '✨';
+    return;
+  }
+  el.style.background = item.bg;
+  el.textContent = item.emoji;
+}
+
+function generateRichReply(text) {
+  const p = getProfile();
+  const fullName = `${p.nick}${p.title}`;
+  const t = text.trim();
+
+  if (t.includes('프로필') || t.includes('기억')) {
+    const parts = [];
+    if (p.mbti) parts.push(`MBTI는 ${p.mbti}`);
+    if (p.onochuu) parts.push(`오노추는 '${p.onochuu}'`);
+    if (p.interests) parts.push(`관심사는 '${p.interests}'`);
+    if (p.snack) parts.push(`최애 간식은 '${p.snack}'`);
+    if (p.memo) parts.push(`메모('${p.memo}')까지`);
+    if (parts.length === 0) {
+      return `${fullName}님! 아직 상단 '내 프로필'이 비어 있어요. MBTI랑 오노추·간식 적어주시면 제가 다 기억해 둘게요 💚`;
+    }
+    return `당연하죠! ${fullName}님 ${parts.join(', ')} 다 머릿속에 저장해 뒀어요 ✨`;
+  }
+
+  if (t.includes('노래') || t.includes('오노추') || t.includes('음악')) {
+    if (p.onochuu) {
+      return `${fullName}님이 등록해 둔 오노추 '${p.onochuu}' 완전 취향 저격이에요 🎵 들으면서 같이 수다 떨까요?`;
+    }
+    return `오늘 기분에 딱 맞는 노래 하나 '내 프로필 > 오노추'에 걸어주세요! 저도 같이 들어보고 싶어요 🎧`;
+  }
+
+  if (t.includes('밥') || t.includes('먹') || t.includes('배고') || t.includes('간식')) {
+    if (p.snack) {
+      return `지금 딱 ${fullName}님이 좋아하는 '${p.snack}' 생각나는 타이밍 아니에요? 😋 위 공지 링크에도 맛있는 간식 모아뒀으니 구경해 봐요!`;
+    }
+    return `맛있는 거 챙겨 먹는 건 무조건 찬성이에요 😋 좋아하는 간식은 '내 프로필'에 적어두고, 위 공지 간식 모음도 한 번 보세요!`;
+  }
+
+  if (t.includes('안녕') || t.includes('반가') || t.includes('하이')) {
+    const mbtiMention = p.mbti ? ` ${p.mbti} 감성 가득한` : '';
+    return `${fullName}님 안녕!!${mbtiMention} ${fullName}님 보러 와줘서 고마워요 💚 오늘 컨디션 어때요?`;
+  }
+
+  if (t.includes('뭐 해') || t.includes('뭐해') || t.includes('뭐 했')) {
+    if (p.interests) {
+      return `방금까지 ${fullName}님 기다리면서 '${p.interests}' 얘기하면 재밌겠다 생각하고 있었죠 ㅎㅎ 오늘은 어때요?`;
+    }
+    return `방금까지 ${fullName}님 톡 기다리면서 초록색 몸단장하고 있었죠 ㅎㅎ 오늘 하루 어떻게 흘러가고 있어요?`;
+  }
+
+  if (t.includes('응원') || t.includes('힘들') || t.includes('지쳐')) {
+    return `${fullName}님! 오늘 여기까지 온 것만으로도 정말 대단한 거예요. 잠깐 물 한 잔 마시고, 리치가 옆에서 딱 응원할게요 ✨`;
+  }
+
+  const pool = [
+    `${fullName}님 말 들으니까 기분이 확 밝아졌어요! 요즘 제일 기대되는 일은 뭐예요?`,
+    p.interests ? `그러고 보니 '${p.interests}' 쪽에서 요즘 새롭게 꽂힌 거 있어요?` : `오 그 얘기 너무 재밌어요 ㅎㅎ ${fullName}님만의 감성이 딱 느껴지네요!`,
+    p.snack ? `잠깐 쉬면서 '${p.snack}' 하나 까먹고 싶은 이야기네요 🍪` : `맞아요 맞아요! 그런 순간엔 잠깐 멈춰서 숨 고르는 게 최고죠 ✨`,
+    `${fullName}님이랑 이렇게 톡하니까 시간 순삭이에요 💚 또 무슨 이야기 해볼까요?`
+  ];
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+// DOM
+const gateScreen = document.getElementById('gateScreen');
+const lobbyScreen = document.getElementById('lobbyScreen');
+const chatScreen = document.getElementById('chatScreen');
+const profileScreen = document.getElementById('profileScreen');
+const bannedScreen = document.getElementById('bannedScreen');
+const mafiaScreen = document.getElementById('mafiaScreen');
+const demoUnbanBtn = document.getElementById('demoUnbanBtn');
+
+const roomStatusPill = document.getElementById('roomStatusPill');
+const lobbyTitle = document.getElementById('lobbyTitle');
+const enterRoomBtn = document.getElementById('enterRoomBtn');
+const queueCountText = document.getElementById('queueCountText');
+const queueList = document.getElementById('queueList');
+const lobbyAdminToggle = document.getElementById('lobbyAdminToggle');
+const lobbyAdminPanel = document.getElementById('lobbyAdminPanel');
+const addGuestRoomBtn = document.getElementById('addGuestRoomBtn');
+const goLobbyBtn = document.getElementById('goLobbyBtn');
+
+const richHeaderTitle = document.getElementById('richHeaderTitle');
+const adminBar = document.getElementById('adminBar');
+const adminIpText = document.getElementById('adminIpText');
+const byeBtn = document.getElementById('byeBtn');
+
+const gateNickInput = document.getElementById('gateNickInput');
+const gateBirthInput = document.getElementById('gateBirthInput');
+const gateCharCount = document.getElementById('gateCharCount');
+const gatePreviewName = document.getElementById('gatePreviewName');
+const gateError = document.getElementById('gateError');
+const enterBtn = document.getElementById('enterBtn');
+const gateTitleBtns = document.querySelectorAll('[data-gate-title]');
+
+const userBadge = document.getElementById('userBadge');
+const warnCounter = document.getElementById('warnCounter');
+const onochuuBar = document.getElementById('onochuuBar');
+const onochuuSongText = document.getElementById('onochuuSongText');
+const messagesWrap = document.getElementById('messagesWrap');
+const chatForm = document.getElementById('chatForm');
+const chatInput = document.getElementById('chatInput');
+const openProfileBtn = document.getElementById('openProfileBtn');
+const resetBtn = document.getElementById('resetBtn');
+
+const closeProfileBtn = document.getElementById('closeProfileBtn');
+const mbtiGrid = document.getElementById('mbtiGrid');
+const profPreviewAvatar = document.getElementById('profPreviewAvatar');
+const profPreviewName = document.getElementById('profPreviewName');
+const profPreviewMbti = document.getElementById('profPreviewMbti');
+const profNickInput = document.getElementById('profNickInput');
+const profCharCount = document.getElementById('profCharCount');
+const profTitleBtns = document.querySelectorAll('[data-prof-title]');
+const onochuuInput = document.getElementById('onochuuInput');
+const interestsInput = document.getElementById('interestsInput');
+const snackInput = document.getElementById('snackInput');
+const memoInput = document.getElementById('memoInput');
+const profError = document.getElementById('profError');
+const saveProfileBtn = document.getElementById('saveProfileBtn');
+
+let gateTitle = localStorage.getItem(KEYS.title) || '공주';
+let draftMbti = localStorage.getItem(KEYS.mbti) || '';
+let draftTitle = localStorage.getItem(KEYS.title) || '공주';
+let warns = Number(localStorage.getItem(KEYS.warns) || '0');
+let messages = [];
+
+try {
+  messages = JSON.parse(localStorage.getItem(KEYS.msgs) || '[]');
+} catch {
+  messages = [];
+}
+
+function getClientIp() {
+  let ip = localStorage.getItem(KEYS.clientIp);
+  if (!ip) {
+    ip = `192.0.2.${Math.floor(10 + Math.random() * 200)}`;
+    localStorage.setItem(KEYS.clientIp, ip);
+  }
+  return ip;
+}
+
+function getBannedIps() {
+  try {
+    return JSON.parse(localStorage.getItem(KEYS.bannedIps) || '[]');
+  } catch {
+    return [];
+  }
+}
+
+function isBanned() {
+  return getBannedIps().includes(getClientIp());
+}
+
+function showBannedScreen() {
+  gateScreen.classList.add('hidden');
+  lobbyScreen.classList.add('hidden');
+  chatScreen.classList.add('hidden');
+  profileScreen.classList.add('hidden');
+  mafiaScreen.classList.add('hidden');
+  bannedScreen.classList.remove('hidden');
+}
+
+function loadRooms() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(KEYS.rooms) || '[]');
+    if (Array.isArray(arr) && arr.length > 0) return arr;
+  } catch {}
+  return [];
+}
+
+function saveRooms(rooms) {
+  localStorage.setItem(KEYS.rooms, JSON.stringify(rooms));
+}
+
+function ensureMyRoom() {
+  const p = getProfile();
+  const fullName = `${p.nick}${p.title}`;
+  let rooms = loadRooms();
+  let myRoom = rooms.find(r => r.id === 'room_me');
+  if (!myRoom) {
+    myRoom = {
+      id: 'room_me',
+      guestName: fullName,
+      ip: getClientIp(),
+      msgs: messages.length > 0 ? messages : [{
+        role: 'rich',
+        text: `${fullName}님, 어서 오세요! 💚\n상단 '프로필'에 MBTI랑 오노추도 편하게 채워 보세요!`,
+        time: nowTime()
+      }]
+    };
+    rooms.unshift(myRoom);
+    saveRooms(rooms);
+  } else {
+    myRoom.guestName = fullName;
+    saveRooms(rooms);
+  }
+  return rooms;
+}
+
+function getActiveRoomId() {
+  return localStorage.getItem(KEYS.activeRoomId) || 'room_me';
+}
+
+function syncActiveRoomMsgs() {
+  const rooms = loadRooms();
+  const rid = getActiveRoomId();
+  const target = rooms.find(r => r.id === rid);
+  if (target) {
+    target.msgs = messages;
+    saveRooms(rooms);
+  }
+}
+
+function openRoomById(roomId) {
+  const rooms = ensureMyRoom();
+  const target = rooms.find(r => r.id === roomId) || rooms[0];
+  localStorage.setItem(KEYS.activeRoomId, target.id);
+  messages = target.msgs || [];
+  localStorage.setItem(KEYS.msgs, JSON.stringify(messages));
+  openChat();
+}
+
+function openLobby() {
+  if (isBanned()) {
+    showBannedScreen();
+    return;
+  }
+  gateScreen.classList.add('hidden');
+  chatScreen.classList.add('hidden');
+  profileScreen.classList.add('hidden');
+  mafiaScreen.classList.add('hidden');
+  bannedScreen.classList.add('hidden');
+  lobbyScreen.classList.remove('hidden');
+
+  const p = getProfile();
+  const fullName = `${p.nick}${p.title}`;
+  const isAdmin = localStorage.getItem(KEYS.adminMode) === 'true';
+  const bannedList = getBannedIps();
+  const rooms = ensureMyRoom().filter(r => !bannedList.includes(r.ip));
+
+  roomStatusPill.className = 'status-pill';
+  roomStatusPill.textContent = '🟢 내 1:1 전용 방 준비 완료';
+  lobbyTitle.textContent = `${fullName}님, 어서 오세요!`;
+
+  lobbyAdminPanel.classList.toggle('hidden', !isAdmin);
+  queueCountText.textContent = String(rooms.length);
+  queueList.innerHTML = '';
+
+  rooms.forEach((r, idx) => {
+    const lastMsg = r.msgs && r.msgs.length > 0 ? r.msgs[r.msgs.length - 1].text.replace(/\n/g, ' ') : '대화 시작 전';
+    const div = document.createElement('div');
+    div.className = r.id === getActiveRoomId() ? 'queue-item me' : 'queue-item';
+    div.style.cursor = 'pointer';
+    div.innerHTML = `
+      <div style="min-width:0;flex:1;">
+        <div>#${idx + 1} ${r.guestName}님</div>
+        <div class="queue-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">IP: ${r.ip} · ${lastMsg}</div>
+      </div>
+      <span class="mini-link-btn">입장</span>
+    `;
+    div.addEventListener('click', () => openRoomById(r.id));
+    queueList.appendChild(div);
+  });
+}
+
+function updateGatePreview() {
+  const cleaned = sanitizeNick(gateNickInput.value);
+  if (gateNickInput.value !== cleaned) gateNickInput.value = cleaned;
+  gateCharCount.textContent = `${cleaned.length} / 4`;
+  gatePreviewName.textContent = cleaned
+    ? `${cleaned}${gateTitle}님 어서 오세요`
+    : `○○${gateTitle}님 어서 오세요`;
+
+  const safety = checkSafety(cleaned);
+  if (safety.blocked) {
+    gateError.textContent = `🚫 ${safety.category} 관련 닉네임은 사용할 수 없어요.`;
+    enterBtn.disabled = true;
+    return;
+  }
+
+  const rawBirth = gateBirthInput.value.replace(/[^0-9]/g, '').slice(0, 4);
+  if (gateBirthInput.value !== rawBirth) gateBirthInput.value = rawBirth;
+
+  if (rawBirth.length === 4) {
+    const y = Number(rawBirth);
+    if (y < 1977 || y > 2012) {
+      gateError.textContent = '현재 만 14세 이상~40대(1977~2012년생)만 입장할 수 있어요.';
+      enterBtn.disabled = true;
+      return;
+    }
+  }
+
+  gateError.textContent = '';
+  enterBtn.disabled = cleaned.length === 0 || rawBirth.length !== 4;
+}
+
+gateTitleBtns.forEach(btn => {
+  btn.classList.toggle('active', btn.dataset.gateTitle === gateTitle);
+  btn.addEventListener('click', () => {
+    gateTitle = btn.dataset.gateTitle;
+    gateTitleBtns.forEach(b => b.classList.toggle('active', b === btn));
+    updateGatePreview();
+  });
+});
+
+gateNickInput.addEventListener('input', updateGatePreview);
+gateBirthInput.addEventListener('input', updateGatePreview);
+
+enterBtn.addEventListener('click', () => {
+  if (isBanned()) {
+    showBannedScreen();
+    return;
+  }
+  const nick = sanitizeNick(gateNickInput.value);
+  const birth = gateBirthInput.value.replace(/[^0-9]/g, '');
+  const y = Number(birth);
+  const safety = checkSafety(nick);
+  if (!nick || safety.blocked || birth.length !== 4 || y < 1977 || y > 2012) return;
+
+  localStorage.setItem(KEYS.nick, nick);
+  localStorage.setItem(KEYS.birthYear, birth);
+  localStorage.setItem(KEYS.title, gateTitle);
+  localStorage.setItem(KEYS.entered, 'true');
+
+  const fullName = `${nick}${gateTitle}`;
+  if (messages.length === 0) {
+    messages.push({
+      role: 'rich',
+      text: `${fullName}님, 어서 오세요! 💚\n상단 '내 프로필'에 MBTI랑 오노추도 편하게 채워 보세요!`,
+      time: nowTime()
+    });
+    localStorage.setItem(KEYS.msgs, JSON.stringify(messages));
+  }
+  openLobby();
+});
+
+enterRoomBtn.addEventListener('click', () => openRoomById('room_me'));
+goLobbyBtn.addEventListener('click', () => {
+  syncActiveRoomMsgs();
+  openLobby();
+});
+
+let lobbyTapCount = 0;
+let lobbyTapTimer = null;
+lobbyAdminToggle.addEventListener('click', () => {
+  lobbyTapCount += 1;
+  clearTimeout(lobbyTapTimer);
+  lobbyTapTimer = setTimeout(() => { lobbyTapCount = 0; }, 900);
+  if (lobbyTapCount >= 3) {
+    lobbyTapCount = 0;
+    const next = localStorage.getItem(KEYS.adminMode) !== 'true';
+    localStorage.setItem(KEYS.adminMode, String(next));
+    openLobby();
+  }
+});
+
+const SAMPLE_GUESTS = [
+  { name: '초록왕자', hello: '리치야 안녕! 방금 새로 들어왔어 💚' },
+  { name: '구름공주', hello: '오늘 날씨 너무 좋다~ 추천곡 있어?' },
+  { name: '달빛왕자', hello: '오목 한 판 붙자!!' },
+  { name: '하늘공주', hello: '개냥트리스 같이 해보고 싶어서 왔어요!' }
+];
+
+addGuestRoomBtn.addEventListener('click', () => {
+  const rooms = ensureMyRoom();
+  const pick = SAMPLE_GUESTS[(rooms.length - 1) % SAMPLE_GUESTS.length];
+  const newRoom = {
+    id: `room_${Date.now()}`,
+    guestName: pick.name,
+    ip: `192.0.2.${Math.floor(20 + Math.random() * 200)}`,
+    msgs: [{ role: 'user', text: pick.hello, time: nowTime() }]
+  };
+  rooms.push(newRoom);
+  saveRooms(rooms);
+  openLobby();
+});
+
+function renderOnochuuBar() {
+  const p = getProfile();
+  if (!p.onochuu) {
+    onochuuBar.classList.add('hidden');
+    return;
+  }
+  onochuuBar.classList.remove('hidden');
+  onochuuSongText.textContent = p.onochuu;
+}
+
+function renderMessages() {
+  messagesWrap.innerHTML = '';
+  const p = getProfile();
+  const fullName = `${p.nick}${p.title}`;
+
+  messages.forEach(m => {
+    if (m.role === 'system') {
+      const div = document.createElement('div');
+      div.className = 'system-alert';
+      div.textContent = m.text;
+      messagesWrap.appendChild(div);
+      return;
+    }
+    if (m.role === 'info') {
+      const div = document.createElement('div');
+      div.className = 'system-info';
+      div.textContent = m.text;
+      messagesWrap.appendChild(div);
+      return;
+    }
+
+    const row = document.createElement('div');
+    row.className = `msg-row ${m.role}`;
+
+    const sender = document.createElement('div');
+    sender.className = 'msg-sender';
+    if (m.role === 'rich') {
+      sender.textContent = '리치 💚';
+    } else {
+      if (p.mbti) {
+        const badge = document.createElement('span');
+        badge.className = 'mbti-avatar xs';
+        renderMbtiBadge(badge, p.mbti);
+        sender.appendChild(badge);
+      }
+      const txt = document.createElement('span');
+      txt.textContent = p.mbti ? `${p.mbti} · ${fullName}` : fullName;
+      sender.appendChild(txt);
+    }
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.textContent = m.text;
+
+    const time = document.createElement('div');
+    time.className = 'msg-time';
+    time.textContent = m.time || '';
+
+    row.appendChild(sender);
+    row.appendChild(bubble);
+    row.appendChild(time);
+    messagesWrap.appendChild(row);
+  });
+
+  messagesWrap.scrollTop = messagesWrap.scrollHeight;
+}
+
+function updateWarnUI() {
+  warnCounter.textContent = `경고 ${warns} / 3`;
+  if (warns >= 3) {
+    chatInput.disabled = true;
+    chatInput.placeholder = '클린 규정 3회 위반으로 채팅이 제한되었습니다.';
+  } else {
+    chatInput.disabled = false;
+    chatInput.placeholder = '리치에게 다정한 톡 보내기...';
+  }
+}
+
+function renderAdminBar() {
+  const isAdmin = localStorage.getItem(KEYS.adminMode) === 'true';
+  adminBar.classList.toggle('hidden', !isAdmin);
+  if (isAdmin) {
+    const rooms = loadRooms();
+    const cur = rooms.find(r => r.id === getActiveRoomId());
+    const targetIp = cur ? cur.ip : getClientIp();
+    const targetName = cur ? cur.guestName : getFullName();
+    adminIpText.textContent = `${targetName}님 IP: ${targetIp} (내 IP 비공개)`;
+  }
+}
+
+let headerTapCount = 0;
+let headerTapTimer = null;
+richHeaderTitle.addEventListener('click', () => {
+  headerTapCount += 1;
+  clearTimeout(headerTapTimer);
+  headerTapTimer = setTimeout(() => { headerTapCount = 0; }, 900);
+  if (headerTapCount >= 3) {
+    headerTapCount = 0;
+    const next = localStorage.getItem(KEYS.adminMode) !== 'true';
+    localStorage.setItem(KEYS.adminMode, String(next));
+    renderAdminBar();
+  }
+});
+
+byeBtn.addEventListener('click', () => {
+  const rooms = loadRooms();
+  const rid = getActiveRoomId();
+  const cur = rooms.find(r => r.id === rid);
+  const ip = cur ? cur.ip : getClientIp();
+  const list = getBannedIps();
+  if (!list.includes(ip)) {
+    list.push(ip);
+    localStorage.setItem(KEYS.bannedIps, JSON.stringify(list));
+  }
+  if (rid !== 'room_me') {
+    saveRooms(rooms.filter(r => r.id !== rid));
+    localStorage.setItem(KEYS.activeRoomId, 'room_me');
+    openLobby();
+  } else {
+    showBannedScreen();
+  }
+});
+
+demoUnbanBtn.addEventListener('click', () => {
+  const ip = getClientIp();
+  const list = getBannedIps().filter(x => x !== ip);
+  localStorage.setItem(KEYS.bannedIps, JSON.stringify(list));
+  bannedScreen.classList.add('hidden');
+  if (localStorage.getItem(KEYS.entered) === 'true' && localStorage.getItem(KEYS.nick)) {
+    openChat();
+  } else {
+    gateScreen.classList.remove('hidden');
+    updateGatePreview();
+  }
+});
+
+function openChat() {
+  if (isBanned()) {
+    showBannedScreen();
+    return;
+  }
+  gateScreen.classList.add('hidden');
+  lobbyScreen.classList.add('hidden');
+  profileScreen.classList.add('hidden');
+  bannedScreen.classList.add('hidden');
+  chatScreen.classList.remove('hidden');
+  const p = getProfile();
+  userBadge.textContent = p.mbti
+    ? `${p.mbti} · ${p.nick}${p.title}님`
+    : `${p.nick}${p.title}님 · 무료 이용 중`;
+  // 옛날 유료 패스 환영 문구가 남아있다면 자동 정리
+  let changed = false;
+  messages = messages.map(m => {
+    if (m.role === 'rich' && m.text && m.text.includes('1,000원 패스')) {
+      changed = true;
+      return {
+        ...m,
+        text: `${p.nick}${p.title}님, 어서 오세요! 💚\n상단 '내 프로필'에 MBTI랑 오노추도 편하게 채워 보세요!`
+      };
+    }
+    return m;
+  });
+  if (changed) localStorage.setItem(KEYS.msgs, JSON.stringify(messages));
+  renderAdminBar();
+  renderOnochuuBar();
+  updateWarnUI();
+  renderMessages();
+}
+
+function sendMessage(rawText) {
+  const text = rawText.trim();
+  if (!text || warns >= 3) return;
+
+  const safety = checkSafety(text);
+  if (safety.blocked) {
+    warns += 1;
+    localStorage.setItem(KEYS.warns, String(warns));
+    messages.push({
+      role: 'system',
+      text: `🚫 [${safety.category}] 차단됨 — 안전한 팬톡 문화를 위해 전송할 수 없어요. (경고 ${warns}/3)`
+    });
+    localStorage.setItem(KEYS.msgs, JSON.stringify(messages));
+    chatInput.value = '';
+    updateWarnUI();
+    renderMessages();
+    return;
+  }
+
+  messages.push({ role: 'user', text, time: nowTime() });
+  localStorage.setItem(KEYS.msgs, JSON.stringify(messages));
+  syncActiveRoomMsgs();
+  chatInput.value = '';
+  renderMessages();
+
+  setTimeout(() => {
+    messages.push({
+      role: 'rich',
+      text: generateRichReply(text),
+      time: nowTime()
+    });
+    localStorage.setItem(KEYS.msgs, JSON.stringify(messages));
+    syncActiveRoomMsgs();
+    renderMessages();
+  }, 420);
+}
+
+chatForm.addEventListener('submit', e => {
+  e.preventDefault();
+  sendMessage(chatInput.value);
+});
+
+document.querySelectorAll('.chip-btn').forEach(btn => {
+  btn.addEventListener('click', () => sendMessage(btn.dataset.msg));
+});
+
+// Profile Screen Logic
+function buildMbtiGrid() {
+  mbtiGrid.innerHTML = '';
+  MBTI_LIST.forEach(item => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'mbti-btn';
+    btn.dataset.mbti = item.code;
+
+    const av = document.createElement('div');
+    av.className = 'mbti-avatar';
+    av.style.background = item.bg;
+    av.textContent = item.emoji;
+
+    const code = document.createElement('span');
+    code.className = 'mbti-code';
+    code.textContent = item.code;
+
+    btn.appendChild(av);
+    btn.appendChild(code);
+    btn.addEventListener('click', () => {
+      draftMbti = draftMbti === item.code ? '' : item.code;
+      updateProfilePreview();
+    });
+    mbtiGrid.appendChild(btn);
+  });
+}
+
+function updateProfilePreview() {
+  const cleaned = sanitizeNick(profNickInput.value);
+  if (profNickInput.value !== cleaned) profNickInput.value = cleaned;
+  profCharCount.textContent = `${cleaned.length} / 4`;
+  profPreviewName.textContent = cleaned ? `${cleaned}${draftTitle}` : `○○${draftTitle}`;
+  profPreviewMbti.textContent = draftMbti ? `MBTI · ${draftMbti}` : 'MBTI 미선택';
+  renderMbtiBadge(profPreviewAvatar, draftMbti);
+
+  document.querySelectorAll('.mbti-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.mbti === draftMbti);
+  });
+  profTitleBtns.forEach(b => {
+    b.classList.toggle('active', b.dataset.profTitle === draftTitle);
+  });
+}
+
+profTitleBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    draftTitle = btn.dataset.profTitle;
+    updateProfilePreview();
+  });
+});
+
+profNickInput.addEventListener('input', updateProfilePreview);
+
+openProfileBtn.addEventListener('click', () => {
+  const p = getProfile();
+  draftMbti = p.mbti;
+  draftTitle = p.title;
+  profNickInput.value = p.nick;
+  onochuuInput.value = p.onochuu;
+  interestsInput.value = p.interests;
+  snackInput.value = p.snack;
+  memoInput.value = p.memo;
+  profError.textContent = '';
+  updateProfilePreview();
+
+  chatScreen.classList.add('hidden');
+  profileScreen.classList.remove('hidden');
+});
+
+closeProfileBtn.addEventListener('click', openChat);
+
+saveProfileBtn.addEventListener('click', () => {
+  const nick = sanitizeNick(profNickInput.value);
+  if (!nick) {
+    profError.textContent = '닉네임은 최소 1글자 이상 입력해 주세요.';
+    return;
+  }
+
+  const onochuu = onochuuInput.value.trim();
+  const interests = interestsInput.value.trim();
+  const snack = snackInput.value.trim();
+  const memo = memoInput.value.trim();
+
+  const fields = [nick, onochuu, interests, snack, memo];
+  for (const val of fields) {
+    const s = checkSafety(val);
+    if (s.blocked) {
+      profError.textContent = `🚫 [${s.category}] 관련 내용은 프로필에 저장할 수 없어요.`;
+      return;
+    }
+  }
+
+  localStorage.setItem(KEYS.nick, nick);
+  localStorage.setItem(KEYS.title, draftTitle);
+  localStorage.setItem(KEYS.mbti, draftMbti);
+  localStorage.setItem(KEYS.onochuu, onochuu);
+  localStorage.setItem(KEYS.interests, interests);
+  localStorage.setItem(KEYS.snack, snack);
+  localStorage.setItem(KEYS.memo, memo);
+
+  messages.push({
+    role: 'info',
+    text: `✨ 프로필 저장 완료! (${draftMbti ? draftMbti + ' · ' : ''}${nick}${draftTitle})`
+  });
+  localStorage.setItem(KEYS.msgs, JSON.stringify(messages));
+  openChat();
+});
+
+resetBtn.addEventListener('click', () => {
+  Object.values(KEYS).forEach(k => localStorage.removeItem(k));
+  warns = 0;
+  messages = [];
+  gateNickInput.value = '';
+  updateGatePreview();
+  chatScreen.classList.add('hidden');
+  profileScreen.classList.add('hidden');
+  gateScreen.classList.remove('hidden');
+});
+
+// Init
+buildMbtiGrid();
+if (isBanned()) {
+  showBannedScreen();
+} else if (localStorage.getItem(KEYS.entered) === 'true' && localStorage.getItem(KEYS.nick)) {
+  openLobby();
+} else {
+  updateGatePreview();
+}
+
+// =========================================================
+// 🎮 1:1 미니게임 3종 (개냥트리스 · 미니 원카드 · 9x9 오목)
+// =========================================================
+const toggleGameBtn = document.getElementById('toggleGameBtn');
+const closeGameBtn = document.getElementById('closeGameBtn');
+const gamePanel = document.getElementById('gamePanel');
+const gameTabs = document.querySelectorAll('.game-tab');
+const tabFortress = document.getElementById('tabFortress');
+const tabOnecard = document.getElementById('tabOnecard');
+const tabOmok = document.getElementById('tabOmok');
+
+function pushGameChat(text) {
+  messages.push({ role: 'rich', text, time: nowTime() });
+  localStorage.setItem(KEYS.msgs, JSON.stringify(messages));
+  renderMessages();
+}
+
+toggleGameBtn.addEventListener('click', () => {
+  gamePanel.classList.toggle('hidden');
+  if (!gamePanel.classList.contains('hidden')) {
+    drawFortress();
+  }
+});
+
+closeGameBtn.addEventListener('click', () => {
+  gamePanel.classList.add('hidden');
+});
+
+gameTabs.forEach(tab => {
+  tab.addEventListener('click', () => {
+    const t = tab.dataset.gtab;
+    gameTabs.forEach(b => b.classList.toggle('active', b === tab));
+    tabFortress.classList.toggle('hidden', t !== 'fortress');
+    tabOnecard.classList.toggle('hidden', t !== 'onecard');
+    tabOmok.classList.toggle('hidden', t !== 'omok');
+    if (t === 'fortress') drawFortress();
+  });
+});
+
+// 1) 🐶🐱 개냥트리스 (동그란 버튼 꾹 힘조절 + 아이템 3종 + 큰 캐릭터)
+const fortCanvas = document.getElementById('fortCanvas');
+const fortCtx = fortCanvas.getContext('2d');
+const angleDownBtn = document.getElementById('angleDownBtn');
+const angleUpBtn = document.getElementById('angleUpBtn');
+const angleVal = document.getElementById('angleVal');
+const powerVal = document.getElementById('powerVal');
+const powerMeterFill = document.getElementById('powerMeterFill');
+const fireBtn = document.getElementById('fireBtn');
+const fortResetBtn = document.getElementById('fortResetBtn');
+const fortHpText = document.getElementById('fortHpText');
+const fortWindText = document.getElementById('fortWindText');
+const itemDoubleBtn = document.getElementById('itemDoubleBtn');
+const itemBigBtn = document.getElementById('itemBigBtn');
+const itemHealBtn = document.getElementById('itemHealBtn');
+
+let fort = {
+  dogHp: 100,
+  catHp: 100,
+  angle: 45,
+  wind: 0,
+  busy: false,
+  over: false,
+  proj: null,
+  boom: null,
+  items: { double: 1, big: 1, heal: 1 },
+  armedDouble: false,
+  armedBig: false
+};
+
+let chargeTimer = null;
+let chargePower = 0;
+let chargeDir = 1;
+
+function newWind() {
+  fort.wind = Math.floor(Math.random() * 11) - 5;
+  const arrow = fort.wind === 0 ? '•' : fort.wind > 0 ? '→'.repeat(Math.min(3, Math.ceil(fort.wind / 2))) : '←'.repeat(Math.min(3, Math.ceil(-fort.wind / 2)));
+  fortWindText.textContent = `💨 바람: ${fort.wind > 0 ? '+' : ''}${fort.wind} ${arrow}`;
+}
+
+function updateItemUI() {
+  itemDoubleBtn.textContent = `🔥 2연발 (${fort.items.double})`;
+  itemDoubleBtn.disabled = fort.items.double <= 0 || fort.busy || fort.over;
+  itemDoubleBtn.classList.toggle('armed', fort.armedDouble);
+
+  itemBigBtn.textContent = `💣 빅뼈 (${fort.items.big})`;
+  itemBigBtn.disabled = fort.items.big <= 0 || fort.busy || fort.over;
+  itemBigBtn.classList.toggle('armed', fort.armedBig);
+
+  itemHealBtn.textContent = `🩹 힐+25 (${fort.items.heal})`;
+  itemHealBtn.disabled = fort.items.heal <= 0 || fort.busy || fort.over;
+}
+
+function resetFortress() {
+  clearInterval(chargeTimer);
+  chargePower = 0;
+  powerVal.textContent = '0';
+  powerMeterFill.style.width = '0%';
+  fort = {
+    dogHp: 100, catHp: 100, angle: 45, wind: 0,
+    busy: false, over: false, proj: null, boom: null,
+    items: { double: 1, big: 1, heal: 1 },
+    armedDouble: false, armedBig: false
+  };
+  angleVal.textContent = '45';
+  newWind();
+  fireBtn.disabled = false;
+  fortHpText.textContent = `🐶 나 100 · 🐱 리치 100`;
+  updateItemUI();
+  drawFortress();
+}
+
+function drawFortress() {
+  const ctx = fortCtx;
+  ctx.clearRect(0, 0, 360, 210);
+  // 구름
+  ctx.fillStyle = 'rgba(255,255,255,0.78)';
+  ctx.beginPath();
+  ctx.arc(85, 38, 15, 0, Math.PI * 2);
+  ctx.arc(103, 35, 19, 0, Math.PI * 2);
+  ctx.arc(265, 42, 16, 0, Math.PI * 2);
+  ctx.fill();
+  // 땅
+  ctx.fillStyle = '#4ade80';
+  ctx.fillRect(0, 162, 360, 48);
+  // 중앙 울타리
+  ctx.fillStyle = '#b45309';
+  ctx.fillRect(172, 130, 16, 32);
+
+  // 강아지 (큼지막하게 46px)
+  ctx.font = '46px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('🐶', 54, 156);
+  // 조준선
+  const rad = (fort.angle * Math.PI) / 180;
+  ctx.strokeStyle = 'rgba(15,185,119,0.85)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(74, 136);
+  ctx.lineTo(74 + Math.cos(rad) * 30, 136 - Math.sin(rad) * 30);
+  ctx.stroke();
+
+  // 고양이 (큼지막하게 46px)
+  ctx.fillText('🐱', 306, 156);
+
+  // 머리 위 미니 HP 바
+  ctx.fillStyle = 'rgba(0,0,0,0.2)';
+  ctx.fillRect(30, 96, 48, 6);
+  ctx.fillRect(282, 96, 48, 6);
+  ctx.fillStyle = '#10b981';
+  ctx.fillRect(30, 96, 48 * (fort.dogHp / 100), 6);
+  ctx.fillStyle = '#f43f5e';
+  ctx.fillRect(282, 96, 48 * (fort.catHp / 100), 6);
+
+  if (fort.proj) {
+    ctx.font = fort.proj.big ? '28px sans-serif' : '22px sans-serif';
+    ctx.fillText(fort.proj.icon, fort.proj.x, fort.proj.y);
+  }
+  if (fort.boom) {
+    ctx.font = fort.boom.big ? '36px sans-serif' : '28px sans-serif';
+    ctx.fillText('💥', fort.boom.x, fort.boom.y);
+  }
+}
+
+function launchProjectile(fromDog, angleDeg, powerPct, shotsLeft, isBig) {
+  fort.busy = true;
+  fireBtn.disabled = true;
+  updateItemUI();
+  const rad = (angleDeg * Math.PI) / 180;
+  const speed = 3.8 + (powerPct / 100) * 7.2;
+  let x = fromDog ? 74 : 286;
+  let y = 136;
+  let vx = (fromDog ? 1 : -1) * Math.cos(rad) * speed;
+  let vy = -Math.sin(rad) * speed;
+  const windAx = fort.wind * 0.012;
+  const g = 0.22;
+  const icon = fromDog ? (isBig ? '💣' : '🦴') : '🐟';
+
+  function step() {
+    vx += windAx;
+    vy += g;
+    x += vx;
+    y += vy;
+    fort.proj = { x, y, icon, big: isBig };
+
+    const hitWall = x >= 170 && x <= 190 && y >= 128 && y <= 162;
+    const targetX = fromDog ? 306 : 54;
+    const dist = Math.hypot(x - targetX, y - 138);
+    const hitGround = y >= 162 || x < 0 || x > 360 || hitWall;
+
+    if (dist < (isBig ? 30 : 25) || hitGround) {
+      fort.proj = null;
+      fort.boom = { x, y: Math.min(y, 156), big: isBig };
+      let dmg = 0;
+      if (dist < (isBig ? 24 : 19)) dmg = isBig ? 50 : 34;
+      else if (dist < (isBig ? 44 : 35)) dmg = isBig ? 28 : 18;
+
+      if (fromDog) fort.catHp = Math.max(0, fort.catHp - dmg);
+      else fort.dogHp = Math.max(0, fort.dogHp - dmg);
+
+      fortHpText.textContent = `🐶 나 ${fort.dogHp} · 🐱 리치 ${fort.catHp}`;
+      drawFortress();
+
+      setTimeout(() => {
+        fort.boom = null;
+        drawFortress();
+        if (fort.catHp <= 0 || fort.dogHp <= 0) {
+          fort.over = true;
+          fort.busy = false;
+          updateItemUI();
+          const win = fort.catHp <= 0;
+          pushGameChat(win
+            ? `크악 🦴 뼈다귀 직격!! ${getFullName()}님이 개냥트리스에서 이겼어요! 대단해요 👏`
+            : `이번 개냥트리스는 내가 생선가시로 이겼다냥~ 🐟 한 판 더 할래요?`);
+          return;
+        }
+        if (fromDog && shotsLeft > 1) {
+          setTimeout(() => launchProjectile(true, angleDeg, powerPct, shotsLeft - 1, isBig), 220);
+          return;
+        }
+        if (fromDog) {
+          const aiAngle = 42 + Math.floor(Math.random() * 14);
+          const aiPower = Math.max(30, Math.min(95, 60 + fort.wind * 2 + (Math.floor(Math.random() * 18) - 9)));
+          setTimeout(() => launchProjectile(false, aiAngle, aiPower, 1, false), 420);
+        } else {
+          newWind();
+          fort.busy = false;
+          fireBtn.disabled = false;
+          updateItemUI();
+        }
+      }, 320);
+      return;
+    }
+    drawFortress();
+    requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+angleDownBtn.addEventListener('click', () => {
+  fort.angle = Math.max(15, fort.angle - 5);
+  angleVal.textContent = String(fort.angle);
+  drawFortress();
+});
+angleUpBtn.addEventListener('click', () => {
+  fort.angle = Math.min(80, fort.angle + 5);
+  angleVal.textContent = String(fort.angle);
+  drawFortress();
+});
+
+itemDoubleBtn.addEventListener('click', () => {
+  if (fort.items.double <= 0 || fort.busy || fort.over) return;
+  fort.armedDouble = !fort.armedDouble;
+  updateItemUI();
+});
+itemBigBtn.addEventListener('click', () => {
+  if (fort.items.big <= 0 || fort.busy || fort.over) return;
+  fort.armedBig = !fort.armedBig;
+  updateItemUI();
+});
+itemHealBtn.addEventListener('click', () => {
+  if (fort.items.heal <= 0 || fort.busy || fort.over) return;
+  fort.items.heal -= 1;
+  fort.dogHp = Math.min(100, fort.dogHp + 25);
+  fortHpText.textContent = `🐶 나 ${fort.dogHp} · 🐱 리치 ${fort.catHp}`;
+  updateItemUI();
+  drawFortress();
+});
+
+function startCharge(e) {
+  e.preventDefault();
+  if (fort.busy || fort.over || chargeTimer) return;
+  chargePower = 15;
+  chargeDir = 1;
+  fireBtn.classList.add('charging');
+  chargeTimer = setInterval(() => {
+    chargePower += chargeDir * 3.2;
+    if (chargePower >= 100) { chargePower = 100; chargeDir = -1; }
+    if (chargePower <= 15) { chargePower = 15; chargeDir = 1; }
+    const rounded = Math.round(chargePower);
+    powerVal.textContent = String(rounded);
+    powerMeterFill.style.width = `${rounded}%`;
+  }, 30);
+}
+
+function releaseFire(e) {
+  if (!chargeTimer) return;
+  e.preventDefault();
+  clearInterval(chargeTimer);
+  chargeTimer = null;
+  fireBtn.classList.remove('charging');
+  const p = Math.round(chargePower);
+  const shots = fort.armedDouble ? 2 : 1;
+  const isBig = fort.armedBig;
+  if (fort.armedDouble) { fort.items.double -= 1; fort.armedDouble = false; }
+  if (fort.armedBig) { fort.items.big -= 1; fort.armedBig = false; }
+  launchProjectile(true, fort.angle, p, shots, isBig);
+}
+
+fireBtn.addEventListener('pointerdown', startCharge);
+window.addEventListener('pointerup', releaseFire);
+window.addEventListener('pointercancel', releaseFire);
+fortResetBtn.addEventListener('click', resetFortress);
+resetFortress();
+
+// 2) 🃏 미니 원카드
+const ocStatusText = document.getElementById('ocStatusText');
+const ocRivalText = document.getElementById('ocRivalText');
+const ocTopCard = document.getElementById('ocTopCard');
+const ocHand = document.getElementById('ocHand');
+const ocDrawBtn = document.getElementById('ocDrawBtn');
+const ocResetBtn = document.getElementById('ocResetBtn');
+
+let oc = { deck: [], myHand: [], aiHand: [], top: null, attack: 0, over: false };
+
+function makeDeck() {
+  const suits = ['♠', '♥', '♦', '♣'];
+  const vals = ['A', '2', '3', '4', '5', '6', '7', 'J', 'Q', 'K'];
+  const d = [];
+  suits.forEach(s => vals.forEach(v => d.push({ s, v })));
+  d.push({ s: '★', v: 'JOKER' });
+  d.push({ s: '★', v: 'JOKER' });
+  for (let i = d.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [d[i], d[j]] = [d[j], d[i]];
+  }
+  return d;
+}
+
+function drawOne() {
+  if (oc.deck.length === 0) oc.deck = makeDeck();
+  return oc.deck.pop();
+}
+
+function canPlayCard(card) {
+  if (card.v === 'JOKER') return true;
+  if (oc.attack > 0) {
+    return card.v === '2' || card.v === 'A' || card.v === 'JOKER';
+  }
+  if (oc.top.v === 'JOKER') return true;
+  return card.s === oc.top.s || card.v === oc.top.v;
+}
+
+function renderOnecard() {
+  const isRed = oc.top.s === '♥' || oc.top.s === '♦';
+  ocTopCard.className = `play-card ${isRed ? 'red' : ''}`;
+  ocTopCard.innerHTML = `<span>${oc.top.s}</span><span>${oc.top.v}</span>`;
+  ocRivalText.textContent = `리치 패: ${oc.aiHand.length}장`;
+
+  ocHand.innerHTML = '';
+  oc.myHand.forEach((c, idx) => {
+    const btn = document.createElement('button');
+    const playable = !oc.over && canPlayCard(c);
+    const red = c.s === '♥' || c.s === '♦';
+    btn.className = `play-card ${red ? 'red' : ''} ${playable ? '' : 'disabled'}`;
+    btn.innerHTML = `<span>${c.s}</span><span>${c.v}</span>`;
+    btn.addEventListener('click', () => {
+      if (!playable || oc.over) return;
+      oc.myHand.splice(idx, 1);
+      oc.top = c;
+      if (c.v === '2') oc.attack += 2;
+      else if (c.v === 'A') oc.attack += 3;
+      else if (c.v === 'JOKER') oc.attack += 5;
+
+      if (oc.myHand.length === 0) {
+        oc.over = true;
+        ocStatusText.textContent = '🎉 내 승리!';
+        renderOnecard();
+        pushGameChat(`와!! ${getFullName()}님이 원카드에서 완승했어요! 카드 센스 최고 🃏✨`);
+        return;
+      }
+      renderOnecard();
+      ocStatusText.textContent = '리치가 고민 중...';
+      setTimeout(aiOnecardTurn, 500);
+    });
+    ocHand.appendChild(btn);
+  });
+}
+
+function aiOnecardTurn() {
+  if (oc.over) return;
+  const idx = oc.aiHand.findIndex(c => canPlayCard(c));
+  if (idx >= 0) {
+    const c = oc.aiHand.splice(idx, 1)[0];
+    oc.top = c;
+    if (c.v === '2') oc.attack += 2;
+    else if (c.v === 'A') oc.attack += 3;
+    else if (c.v === 'JOKER') oc.attack += 5;
+    if (oc.aiHand.length === 0) {
+      oc.over = true;
+      ocStatusText.textContent = '🐱 리치 승리!';
+      renderOnecard();
+      pushGameChat(`헤헤 원카드는 제가 이겼어요! 🃏 ${getFullName()}님 한 판 더 하실래요?`);
+      return;
+    }
+    ocStatusText.textContent = oc.attack > 0
+      ? `⚠️ 공격 +${oc.attack}장! 방어하거나 뽑으세요`
+      : '내 차례! 같은 무늬/숫자를 내세요';
+  } else {
+    const cnt = oc.attack > 0 ? oc.attack : 1;
+    for (let i = 0; i < cnt; i++) oc.aiHand.push(drawOne());
+    oc.attack = 0;
+    ocStatusText.textContent = `리치가 ${cnt}장 뽑았어요 · 내 차례!`;
+  }
+  renderOnecard();
+}
+
+ocDrawBtn.addEventListener('click', () => {
+  if (oc.over) return;
+  const cnt = oc.attack > 0 ? oc.attack : 1;
+  for (let i = 0; i < cnt; i++) oc.myHand.push(drawOne());
+  oc.attack = 0;
+  renderOnecard();
+  ocStatusText.textContent = '리치 차례...';
+  setTimeout(aiOnecardTurn, 450);
+});
+
+function resetOnecard() {
+  oc.deck = makeDeck();
+  oc.myHand = [drawOne(), drawOne(), drawOne(), drawOne(), drawOne()];
+  oc.aiHand = [drawOne(), drawOne(), drawOne(), drawOne(), drawOne()];
+  oc.top = drawOne();
+  oc.attack = 0;
+  oc.over = false;
+  ocStatusText.textContent = '내 차례! 같은 무늬/숫자를 내세요';
+  renderOnecard();
+}
+ocResetBtn.addEventListener('click', resetOnecard);
+resetOnecard();
+
+// 3) ⚫ 9x9 미니 오목
+const omokBoardEl = document.getElementById('omokBoard');
+const omokStatusText = document.getElementById('omokStatusText');
+const omokResetBtn = document.getElementById('omokResetBtn');
+let omok = { grid: [], over: false };
+
+function checkFive(r, c, color) {
+  const dirs = [[1,0],[0,1],[1,1],[1,-1]];
+  for (const [dr, dc] of dirs) {
+    let cnt = 1;
+    for (let k = 1; k < 5; k++) {
+      const nr = r + dr * k, nc = c + dc * k;
+      if (nr < 0 || nr >= 9 || nc < 0 || nc >= 9 || omok.grid[nr][nc] !== color) break;
+      cnt++;
+    }
+    for (let k = 1; k < 5; k++) {
+      const nr = r - dr * k, nc = c - dc * k;
+      if (nr < 0 || nr >= 9 || nc < 0 || nc >= 9 || omok.grid[nr][nc] !== color) break;
+      cnt++;
+    }
+    if (cnt >= 5) return true;
+  }
+  return false;
+}
+
+function renderOmok() {
+  omokBoardEl.innerHTML = '';
+  for (let r = 0; r < 9; r++) {
+    for (let c = 0; c < 9; c++) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'omok-cell';
+      const v = omok.grid[r][c];
+      if (v) {
+        const st = document.createElement('span');
+        st.className = `stone ${v === 1 ? 'black' : 'white'}`;
+        btn.appendChild(st);
+      }
+      btn.addEventListener('click', () => {
+        if (omok.over || omok.grid[r][c] !== 0) return;
+        omok.grid[r][c] = 1;
+        if (checkFive(r, c, 1)) {
+          omok.over = true;
+          omokStatusText.textContent = '🎉 흑돌(나) 5목 승리!';
+          renderOmok();
+          pushGameChat(`우와!! ${getFullName()}님 오목 실력 엄청나요 ⚫ 5목 완승 축하해요!`);
+          return;
+        }
+        renderOmok();
+        omokStatusText.textContent = '⚪ 리치가 수 놓는 중...';
+        setTimeout(aiOmokTurn, 320);
+      });
+      omokBoardEl.appendChild(btn);
+    }
+  }
+}
+
+function aiOmokTurn() {
+  if (omok.over) return;
+  // 빈칸 중 승리/방어 우선 탐색
+  let best = null;
+  let bestScore = -1;
+  for (let r = 0; r < 9; r++) {
+    for (let c = 0; c < 9; c++) {
+      if (omok.grid[r][c] !== 0) continue;
+      omok.grid[r][c] = 2;
+      if (checkFive(r, c, 2)) { best = [r, c]; bestScore = 9999; omok.grid[r][c] = 0; break; }
+      omok.grid[r][c] = 1;
+      let score = checkFive(r, c, 1) ? 5000 : 0;
+      omok.grid[r][c] = 0;
+      // 주변 돌 점수 + 중앙 선호
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          const nr = r + dr, nc = c + dc;
+          if (nr >= 0 && nr < 9 && nc >= 0 && nc < 9) {
+            if (omok.grid[nr][nc] === 2) score += 12;
+            if (omok.grid[nr][nc] === 1) score += 9;
+          }
+        }
+      }
+      score += 4 - Math.abs(r - 4) - Math.abs(c - 4) + Math.random() * 2;
+      if (score > bestScore) { bestScore = score; best = [r, c]; }
+    }
+    if (bestScore >= 9999) break;
+  }
+  if (!best) return;
+  const [ar, ac] = best;
+  omok.grid[ar][ac] = 2;
+  if (checkFive(ar, ac, 2)) {
+    omok.over = true;
+    omokStatusText.textContent = '⚪ 리치 5목 승리!';
+    renderOmok();
+    pushGameChat(`헤헤 이번 미니 오목은 내가 5목 만들었다! ⚪ ${getFullName()}님 다시 도전하실래요?`);
+    return;
+  }
+  omokStatusText.textContent = '⚫ 내 차례 (5목 먼저 만들기!)';
+  renderOmok();
+}
+
+function resetOmok() {
+  omok.grid = Array.from({ length: 9 }, () => Array(9).fill(0));
+  omok.over = false;
+  omokStatusText.textContent = '⚫ 내 차례 (5목 먼저 만들기!)';
+  renderOmok();
+}
+omokResetBtn.addEventListener('click', resetOmok);
+resetOmok();
+
+// =========================================================
+// 🕵️ 6인 마피아 게임방 (접속자 부족 시 AI 자동 충원)
+// =========================================================
+const enterMafiaBtn = document.getElementById('enterMafiaBtn');
+const exitMafiaBtn = document.getElementById('exitMafiaBtn');
+const mafiaPhaseText = document.getElementById('mafiaPhaseText');
+const mafiaRoleBadge = document.getElementById('mafiaRoleBadge');
+const mafiaPlayersGrid = document.getElementById('mafiaPlayersGrid');
+const mafiaActionHint = document.getElementById('mafiaActionHint');
+const mafiaActionBtn = document.getElementById('mafiaActionBtn');
+const mafiaResetBtn = document.getElementById('mafiaResetBtn');
+const mafiaLog = document.getElementById('mafiaLog');
+const mafiaChatForm = document.getElementById('mafiaChatForm');
+const mafiaChatInput = document.getElementById('mafiaChatInput');
+
+const AI_BOTS = [
+  { name: '리치', icon: '💚', isAi: true },
+  { name: '토끼', icon: '🐰', isAi: true },
+  { name: '여우', icon: '🦊', isAi: true },
+  { name: '곰돌', icon: '🐻', isAi: true },
+  { name: '펭귄', icon: '🐧', isAi: true }
+];
+
+let mafia = {
+  phase: 'idle',
+  day: 1,
+  players: [],
+  selectedIdx: null,
+  logs: []
+};
+
+function addMafiaLog(txt) {
+  mafia.logs.push(txt);
+  mafiaLog.innerHTML = '';
+  mafia.logs.forEach(line => {
+    const div = document.createElement('div');
+    div.textContent = line;
+    mafiaLog.appendChild(div);
+  });
+  mafiaLog.scrollTop = mafiaLog.scrollHeight;
+}
+
+function initMafiaLobby() {
+  const meName = getFullName();
+  mafia = {
+    phase: 'idle',
+    day: 1,
+    selectedIdx: null,
+    logs: [],
+    players: [
+      { name: `${meName}(나)`, icon: '👑', isAi: false, alive: true, role: '' },
+      ...AI_BOTS.map(b => ({ ...b, alive: true, role: '' }))
+    ]
+  };
+  mafiaPhaseText.textContent = '대기실 · 6명 (빈자리 AI 5명 자동 참가)';
+  mafiaRoleBadge.textContent = '역할: 미배정';
+  mafiaActionHint.textContent = '현재 접속자가 부족해 AI 친구들이 빈자리를 채웠어요. 바로 시작할 수 있어요!';
+  mafiaActionBtn.textContent = '🎮 마피아 게임 시작!';
+  mafiaActionBtn.disabled = false;
+  addMafiaLog('🕵️ 마피아 게임방에 입장했어요! (접속자 부족 시 AI 자동 충원)');
+  renderMafiaPlayers();
+}
+
+function renderMafiaPlayers() {
+  mafiaPlayersGrid.innerHTML = '';
+  mafia.players.forEach((pl, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `mafia-card ${pl.alive ? '' : 'dead'} ${mafia.selectedIdx === idx ? 'selected' : ''}`;
+    const roleTag = (mafia.phase === 'over' || !pl.alive) && pl.role ? ` (${pl.role})` : '';
+    btn.innerHTML = `<span style="font-size:22px;">${pl.icon}</span><span>${pl.name}${roleTag}</span><span style="font-size:10.5px;color:var(--muted);">${pl.alive ? (pl.isAi ? 'AI' : '나') : '탈락'}</span>`;
+    btn.addEventListener('click', () => {
+      if (!pl.alive || mafia.phase === 'idle' || mafia.phase === 'over') return;
+      if (idx === 0 && mafia.phase === 'day') return;
+      mafia.selectedIdx = mafia.selectedIdx === idx ? null : idx;
+      renderMafiaPlayers();
+    });
+    mafiaPlayersGrid.appendChild(btn);
+  });
+}
+
+function checkMafiaWinner() {
+  const aliveMafia = mafia.players.filter(p => p.alive && p.role === '마피아').length;
+  const aliveGood = mafia.players.filter(p => p.alive && p.role !== '마피아').length;
+  if (aliveMafia === 0) {
+    mafia.phase = 'over';
+    mafiaPhaseText.textContent = '🎉 시민 팀 승리!';
+    mafiaActionHint.textContent = '모든 마피아를 찾아냈어요!';
+    mafiaActionBtn.textContent = '새 판 시작하기';
+    addMafiaLog('🎉 [종료] 마피아가 모두 탈락해 시민 팀이 승리했습니다!');
+    renderMafiaPlayers();
+    return true;
+  }
+  if (aliveMafia >= aliveGood) {
+    mafia.phase = 'over';
+    mafiaPhaseText.textContent = '😈 마피아 팀 승리!';
+    mafiaActionHint.textContent = '마피아가 마을을 장악했어요!';
+    mafiaActionBtn.textContent = '새 판 시작하기';
+    addMafiaLog('😈 [종료] 마피아 수가 시민 팀과 같아져 마피아 팀이 승리했습니다!');
+    renderMafiaPlayers();
+    return true;
+  }
+  return false;
+}
+
+function startMafiaGame() {
+  const roles = ['마피아', '마피아', '경찰', '의사', '시민', '시민'];
+  for (let i = roles.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [roles[i], roles[j]] = [roles[j], roles[i]];
+  }
+  mafia.players.forEach((p, i) => {
+    p.alive = true;
+    p.role = roles[i];
+  });
+  mafia.day = 1;
+  mafia.phase = 'night';
+  mafia.selectedIdx = null;
+  mafia.logs = [];
+  const myRole = mafia.players[0].role;
+  mafiaRoleBadge.textContent = `내 역할: ${myRole}`;
+  mafiaPhaseText.textContent = `🌙 1일차 밤`;
+  if (myRole === '마피아') mafiaActionHint.textContent = '제거할 대상을 1명 고르고 아래 버튼을 누르세요.';
+  else if (myRole === '경찰') mafiaActionHint.textContent = '정체를 조사할 1명을 고르고 아래 버튼을 누르세요.';
+  else if (myRole === '의사') mafiaActionHint.textContent = '오늘 밤 지킬 1명을 고르고 아래 버튼을 누르세요.';
+  else mafiaActionHint.textContent = '시민은 조용히 밤을 보냅니다. 아래 버튼을 눌러주세요.';
+  mafiaActionBtn.textContent = '🌙 밤 행동 완료';
+  addMafiaLog(`🎭 당신의 역할은 [${myRole}]입니다! (마피아 2 · 경찰 1 · 의사 1 · 시민 2)`);
+  renderMafiaPlayers();
+}
+
+function resolveNight() {
+  const myRole = mafia.players[0].role;
+  const alivePlayers = mafia.players.map((p, i) => ({ p, i })).filter(x => x.p.alive);
+  let mafiaTarget = null;
+  let healTarget = null;
+
+  if (mafia.players[0].alive && mafia.selectedIdx !== null) {
+    if (myRole === '마피아') mafiaTarget = mafia.selectedIdx;
+    else if (myRole === '의사') healTarget = mafia.selectedIdx;
+    else if (myRole === '경찰') {
+      const target = mafia.players[mafia.selectedIdx];
+      addMafiaLog(`🔍 [경찰 조사] ${target.name}님은 [${target.role === '마피아' ? '마피아!' : '시민 팀'}]입니다.`);
+    }
+  }
+
+  if (mafiaTarget === null) {
+    const candidates = alivePlayers.filter(x => x.p.role !== '마피아');
+    if (candidates.length > 0) mafiaTarget = candidates[Math.floor(Math.random() * candidates.length)].i;
+  }
+  if (healTarget === null) {
+    const docAlive = mafia.players.some(p => p.alive && p.role === '의사');
+    if (docAlive) healTarget = alivePlayers[Math.floor(Math.random() * alivePlayers.length)].i;
+  }
+
+  if (mafiaTarget !== null && mafiaTarget !== healTarget) {
+    mafia.players[mafiaTarget].alive = false;
+    addMafiaLog(`☀️ [${mafia.day}일차 아침] 간밤에 ${mafia.players[mafiaTarget].name}님이 탈락했습니다!`);
+  } else {
+    addMafiaLog(`☀️ [${mafia.day}일차 아침] 의사의 활약으로 아무도 탈락하지 않았어요!`);
+  }
+
+  mafia.selectedIdx = null;
+  if (checkMafiaWinner()) return;
+
+  mafia.phase = 'day';
+  mafiaPhaseText.textContent = `☀️ ${mafia.day}일차 낮 (추리 & 투표)`;
+  mafiaActionHint.textContent = 'AI들이 한마디씩 해요! 의심되는 1명을 선택해 투표하세요.';
+  mafiaActionBtn.textContent = '🗳️ 선택한 사람 투표하기';
+
+  const speakers = mafia.players.filter(p => p.alive && p.isAi);
+  const sampleTalks = ['어젯밤 조용했던 분이 좀 수상한데요?', '저는 진짜 억울해요 시민이에요!', '눈치 보지 말고 오늘 한 명 꼭 몰아내자구요.', '리치가 아까부터 계속 웃고 있는데 혹시...?'];
+  speakers.slice(0, 2).forEach(sp => {
+    addMafiaLog(`💬 ${sp.icon} ${sp.name}: "${sampleTalks[Math.floor(Math.random() * sampleTalks.length)]}"`);
+  });
+  renderMafiaPlayers();
+}
+
+function resolveDayVote() {
+  if (mafia.players[0].alive && mafia.selectedIdx === null) {
+    mafiaActionHint.textContent = '⚠️ 투표할 생존자를 1명 먼저 선택해 주세요!';
+    return;
+  }
+  const counts = {};
+  if (mafia.players[0].alive && mafia.selectedIdx !== null) {
+    counts[mafia.selectedIdx] = (counts[mafia.selectedIdx] || 0) + 1;
+  }
+  const aliveIdx = mafia.players.map((p, i) => (p.alive ? i : -1)).filter(i => i >= 0);
+  mafia.players.forEach((p, idx) => {
+    if (!p.alive || !p.isAi) return;
+    const pool = aliveIdx.filter(i => i !== idx);
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    counts[pick] = (counts[pick] || 0) + 1;
+  });
+
+  let topIdx = null;
+  let topVotes = -1;
+  Object.entries(counts).forEach(([k, v]) => {
+    if (v > topVotes) { topVotes = v; topIdx = Number(k); }
+  });
+
+  if (topIdx !== null) {
+    const out = mafia.players[topIdx];
+    out.alive = false;
+    addMafiaLog(`🗳️ [투표 결과] ${out.name}님이 최다 득표(${topVotes}표)로 퇴장! (역할: ${out.role})`);
+  }
+
+  mafia.selectedIdx = null;
+  if (checkMafiaWinner()) return;
+
+  mafia.day += 1;
+  mafia.phase = 'night';
+  mafiaPhaseText.textContent = `🌙 ${mafia.day}일차 밤`;
+  const myRole = mafia.players[0].role;
+  mafiaActionHint.textContent = mafia.players[0].alive
+    ? `${myRole} 밤 행동을 고르거나 밤 넘기기를 누르세요.`
+    : '탈락하여 관전 중입니다. 밤을 넘겨주세요.';
+  mafiaActionBtn.textContent = '🌙 밤 행동 완료';
+  renderMafiaPlayers();
+}
+
+enterMafiaBtn.addEventListener('click', () => {
+  lobbyScreen.classList.add('hidden');
+  mafiaScreen.classList.remove('hidden');
+  initMafiaLobby();
+});
+
+exitMafiaBtn.addEventListener('click', openLobby);
+
+mafiaActionBtn.addEventListener('click', () => {
+  if (mafia.phase === 'idle' || mafia.phase === 'over') startMafiaGame();
+  else if (mafia.phase === 'night') resolveNight();
+  else if (mafia.phase === 'day') resolveDayVote();
+});
+
+mafiaResetBtn.addEventListener('click', initMafiaLobby);
+
+mafiaChatForm.addEventListener('submit', e => {
+  e.preventDefault();
+  const txt = mafiaChatInput.value.trim();
+  if (!txt) return;
+  const s = checkSafety(txt);
+  if (s.blocked) {
+    addMafiaLog(`🚫 [${s.category}] 차단됨 — 안전한 대화만 가능해요.`);
+    mafiaChatInput.value = '';
+    return;
+  }
+  addMafiaLog(`💬 ${getFullName()}(나): "${txt}"`);
+  mafiaChatInput.value = '';
+});
+</script>
+</body>
+</html>
