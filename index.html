@@ -1302,6 +1302,7 @@ body {
   <section id="chatScreen" class="chat-screen hidden">
     <header class="chat-header">
       <div class="header-left">
+        <button id="goLobbyBtn" class="ghost-btn" type="button" style="min-width:34px;padding:0 8px;font-size:16px;font-weight:800;" title="방 목록으로">←</button>
         <div class="rich-avatar sm" aria-hidden="true">
           <svg width="24" height="24" viewBox="0 0 64 64" fill="none">
             <path d="M16 14H46V28H20V38H48V50H16" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
@@ -1318,7 +1319,6 @@ body {
       </div>
       <div class="header-actions">
         <button id="toggleGameBtn" class="ghost-btn" type="button">🎮 게임</button>
-        <button id="goLobbyBtn" class="ghost-btn" type="button">방 목록</button>
         <button id="openProfileBtn" class="ghost-btn" type="button">프로필</button>
       </div>
     </header>
@@ -1349,9 +1349,15 @@ body {
 
     <!-- 1:1 미니게임 서랍 (개냥트리스 · 원카드 · 9x9 오목) -->
     <div id="gamePanel" class="game-panel hidden">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <span style="font-size:13px;font-weight:800;">🎮 리치와 1:1 미니게임</span>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+        <span style="font-size:13px;font-weight:800;">🎮 미니게임 <span id="pvpModeBadge" class="proto-pill" style="font-size:10.5px;padding:2px 7px;">🤖 AI 연습</span></span>
+        <button id="invitePvpBtn" class="mini-link-btn" type="button" style="background:var(--accent);color:#fff;">⚔️ 1:1 대결</button>
+        <button id="voiceReqBtn" class="mini-link-btn" type="button" style="background:#eef2ff;color:#4338ca;">🎙️ 보이스톡</button>
         <button id="closeGameBtn" class="ghost-btn" type="button" style="min-height:28px;padding:0 9px;font-size:11px;">닫기</button>
+      </div>
+      <div id="voiceStatusBar" class="hidden" style="margin-top:6px;padding:6px 10px;border-radius:10px;background:#eef2ff;color:#3730a3;font-size:12px;font-weight:700;display:flex;justify-content:space-between;align-items:center;">
+        <span id="voiceStatusText">🎙️ 보이스톡 연결 중...</span>
+        <button id="voiceHangupBtn" type="button" class="ghost-btn" style="min-height:26px;padding:0 8px;font-size:11px;color:#be123c;">종료</button>
       </div>
       <div class="game-tabs">
         <button class="game-tab active" type="button" data-gtab="fortress">🐶 개냥트리스</button>
@@ -1414,6 +1420,15 @@ body {
           <button id="omokResetBtn" class="ghost-btn" type="button" style="min-height:30px;">새 판</button>
         </div>
         <div id="omokBoard" class="omok-board"></div>
+      </div>
+
+      <!-- 게임 중 미니 채팅창 -->
+      <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">
+        <div id="gameMiniMsgs" style="max-height:66px;overflow-y:auto;font-size:12px;line-height:1.45;color:var(--ink);margin-bottom:5px;display:flex;flex-direction:column;gap:2px;"></div>
+        <form id="gameMiniChatForm" style="display:flex;gap:6px;">
+          <input id="gameMiniChatInput" class="text-input" type="text" placeholder="🎮 게임하면서 한마디..." style="min-height:34px;font-size:12.5px;padding:0 10px;" autocomplete="off">
+          <button class="send-btn" type="submit" style="min-height:34px;min-width:54px;font-size:12px;">전송</button>
+        </form>
       </div>
     </div>
 
@@ -1530,7 +1545,7 @@ body {
   <section id="mafiaScreen" class="mafia-screen hidden">
     <div class="profile-top">
       <h2 class="profile-heading">🕵️ 6인 마피아 게임방</h2>
-      <button id="exitMafiaBtn" class="ghost-btn" type="button">방 목록</button>
+      <button id="exitMafiaBtn" class="ghost-btn" type="button" style="font-weight:800;">✕ 닫기</button>
     </div>
 
     <div class="setup-card" style="padding:14px;gap:10px;">
@@ -1573,6 +1588,17 @@ body {
     </div>
     <div id="memberDetailBody" style="background:var(--surface-2);border:1px solid var(--border);border-radius:14px;padding:14px;font-size:13.5px;line-height:1.7;white-space:pre-line;"></div>
     <button id="memberDetailEnterBtn" class="primary-btn" type="button">💬 이 회원 1:1 방 들어가기</button>
+  </section>
+
+  <!-- 6-4. 강퇴 확인 모달 -->
+  <section id="banConfirmModal" class="banned-box hidden">
+    <div style="font-size:36px;">👋</div>
+    <h2 style="color:var(--ink);">정말 강퇴하시겠어요?</h2>
+    <p id="banConfirmText">이 회원을 강퇴하고 해당 IP를 차단하시겠습니까?</p>
+    <div style="display:flex;gap:8px;width:100%;max-width:240px;">
+      <button id="banCancelBtn" class="ghost-btn" type="button" style="flex:1;">취소</button>
+      <button id="banConfirmBtn" class="bye-btn" type="button" style="flex:1;min-height:42px;font-size:14px;">강퇴하기</button>
+    </div>
   </section>
 
   <!-- 6. 관리자 PIN 입력 모달 (1번 탭) -->
@@ -1816,6 +1842,10 @@ const memberDetailTitle = document.getElementById('memberDetailTitle');
 const memberDetailBody = document.getElementById('memberDetailBody');
 const closeMemberDetailBtn = document.getElementById('closeMemberDetailBtn');
 const memberDetailEnterBtn = document.getElementById('memberDetailEnterBtn');
+const banConfirmModal = document.getElementById('banConfirmModal');
+const banConfirmText = document.getElementById('banConfirmText');
+const banCancelBtn = document.getElementById('banCancelBtn');
+const banConfirmBtn = document.getElementById('banConfirmBtn');
 const addGuestRoomBtn = document.getElementById('addGuestRoomBtn');
 const goLobbyBtn = document.getElementById('goLobbyBtn');
 
@@ -1874,7 +1904,35 @@ const SB_KEY = 'sb_publishable_PZs6OzAdOJmmMVjkTN4UlA_ycIzbDs3';
 let sbOnline = false;
 let sbRoomsCache = [];
 let lastMsgRenderSig = '';
+let lastGameSyncId = 0;
 let syncTimerId = null;
+let currentGameTab = 'fortress';
+let pvp = { active: false, game: '', turn: 'user', matchId: '' };
+
+function getMyChatRole() {
+  return localStorage.getItem(KEYS.adminMode) === 'true' ? 'rich' : 'user';
+}
+
+function getGameTitle(g) {
+  if (g === 'omok') return '⚫ 9x9 오목';
+  if (g === 'onecard') return '🃏 원카드';
+  return '🐶🐱 개냥트리스';
+}
+
+async function postPvpSync(payload) {
+  if (!sbOnline) return;
+  const rid = getActiveRoomId();
+  await sbFetch('richtalk_messages', {
+    method: 'POST',
+    headers: { 'Prefer': 'return=representation' },
+    body: JSON.stringify({
+      room_id: rid,
+      role: 'game_sync',
+      text: JSON.stringify(payload)
+    })
+  });
+  await sbLoadMessages(rid, true);
+}
 
 async function sbFetch(path, options = {}) {
   try {
@@ -1988,8 +2046,32 @@ async function sbLoadMessages(roomId, forceRender = false) {
   if (!sbOnline || !roomId) return;
   const rows = await sbFetch(`richtalk_messages?room_id=eq.${encodeURIComponent(roomId)}&select=*&order=id.asc`);
   if (!Array.isArray(rows)) return;
+  const syncRows = rows.filter(r => r.role === 'game_sync');
+  if (syncRows.length > 0) {
+    const latestSync = syncRows[syncRows.length - 1];
+    if (latestSync.id > lastGameSyncId) {
+      lastGameSyncId = latestSync.id;
+      try {
+        const payload = JSON.parse(latestSync.text || '{}');
+        if (typeof applyPvpSync === 'function') applyPvpSync(payload);
+      } catch {}
+    }
+  }
+  const sigRows = rows.filter(r => r.role === 'voice_sig');
+  if (sigRows.length > 0) {
+    const latestSig = sigRows[sigRows.length - 1];
+    if (latestSig.id > lastVoiceSigId) {
+      lastVoiceSigId = latestSig.id;
+      try {
+        const vPayload = JSON.parse(latestSig.text || '{}');
+        if (vPayload.fromRole !== getMyChatRole() && typeof handleVoiceSignal === 'function') {
+          handleVoiceSignal(vPayload);
+        }
+      } catch {}
+    }
+  }
   const mapped = rows
-    .filter(r => r.role !== 'profile_meta')
+    .filter(r => r.role !== 'profile_meta' && r.role !== 'game_sync' && r.role !== 'voice_sig')
     .map(r => ({
       id: r.id,
       role: r.role,
@@ -2048,6 +2130,7 @@ function showBannedScreen() {
   mafiaScreen.classList.add('hidden');
   adminMembersScreen.classList.add('hidden');
   memberDetailModal.classList.add('hidden');
+  banConfirmModal.classList.add('hidden');
   adminPinModal.classList.add('hidden');
   bannedScreen.classList.remove('hidden');
 }
@@ -2249,6 +2332,7 @@ function openLobby() {
   mafiaScreen.classList.add('hidden');
   adminMembersScreen.classList.add('hidden');
   memberDetailModal.classList.add('hidden');
+  banConfirmModal.classList.add('hidden');
   adminPinModal.classList.add('hidden');
   bannedScreen.classList.add('hidden');
   lobbyScreen.classList.remove('hidden');
@@ -2610,6 +2694,70 @@ function renderMessages() {
       messagesWrap.appendChild(div);
       return;
     }
+    if (m.role === 'voice_req') {
+      let vr = {};
+      try { vr = JSON.parse(m.text || '{}'); } catch {}
+      const div = document.createElement('div');
+      div.className = 'system-info';
+      div.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 12px;background:#eef2ff;border:1px solid #818cf8;border-radius:14px;color:#312e81;';
+      const titleEl = document.createElement('div');
+      titleEl.style.fontWeight = '800';
+      titleEl.textContent = `🎙️ [보이스톡 요청] ${vr.fromName || '상대방'}님이 음성 연결을 신청했어요!`;
+      div.appendChild(titleEl);
+      if (vr.fromRole !== getMyChatRole() && sbOnline) {
+        const rowBtns = document.createElement('div');
+        rowBtns.style.cssText = 'display:flex;gap:8px;';
+        const okBtn = document.createElement('button');
+        okBtn.type = 'button';
+        okBtn.className = 'mini-link-btn';
+        okBtn.style.cssText = 'background:#4338ca;color:#fff;padding:6px 12px;';
+        okBtn.textContent = '✅ 연결 승인';
+        okBtn.addEventListener('click', () => acceptVoiceCall());
+        const noBtn = document.createElement('button');
+        noBtn.type = 'button';
+        noBtn.className = 'mini-link-btn';
+        noBtn.style.cssText = 'background:#ffe4e6;color:#be123c;padding:6px 12px;';
+        noBtn.textContent = '❌ 거절';
+        noBtn.addEventListener('click', () => declineVoiceCall());
+        rowBtns.appendChild(okBtn);
+        rowBtns.appendChild(noBtn);
+        div.appendChild(rowBtns);
+      } else {
+        const waitEl = document.createElement('div');
+        waitEl.style.cssText = 'font-size:11.5px;color:#4f46e5;';
+        waitEl.textContent = '상대방의 연결 승인을 기다리는 중...';
+        div.appendChild(waitEl);
+      }
+      messagesWrap.appendChild(div);
+      return;
+    }
+    if (m.role === 'game_invite') {
+      let inv = {};
+      try { inv = JSON.parse(m.text || '{}'); } catch {}
+      const div = document.createElement('div');
+      div.className = 'system-info';
+      div.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 12px;background:var(--surface-2);border:1px solid var(--accent);border-radius:14px;color:var(--ink);';
+      const titleEl = document.createElement('div');
+      titleEl.style.fontWeight = '800';
+      titleEl.textContent = `⚔️ [1:1 대결 초대] ${inv.fromName || '상대방'}님이 ${getGameTitle(inv.game)} 대결을 신청했어요!`;
+      div.appendChild(titleEl);
+      if (inv.fromRole !== getMyChatRole() && sbOnline) {
+        const accBtn = document.createElement('button');
+        accBtn.type = 'button';
+        accBtn.className = 'mini-link-btn';
+        accBtn.style.cssText = 'background:var(--accent);color:#fff;padding:6px 14px;font-size:12.5px;';
+        accBtn.textContent = '✅ 대결 수락하고 바로 시작';
+        accBtn.addEventListener('click', () => acceptPvpInvite(inv.game));
+        div.appendChild(accBtn);
+      } else {
+        const waitEl = document.createElement('div');
+        waitEl.style.cssText = 'font-size:11.5px;color:var(--muted);';
+        waitEl.textContent = sbOnline ? '상대방의 수락을 기다리는 중...' : '(실시간 대결은 웹 링크에서 동작해요)';
+        div.appendChild(waitEl);
+      }
+      messagesWrap.appendChild(div);
+      return;
+    }
     if (m.role === 'info') {
       const div = document.createElement('div');
       div.className = 'system-info';
@@ -2663,7 +2811,163 @@ function renderMessages() {
   });
 
   messagesWrap.scrollTop = messagesWrap.scrollHeight;
+  renderGameMiniChat();
 }
+
+const gameMiniMsgs = document.getElementById('gameMiniMsgs');
+const gameMiniChatForm = document.getElementById('gameMiniChatForm');
+const gameMiniChatInput = document.getElementById('gameMiniChatInput');
+
+function renderGameMiniChat() {
+  if (!gameMiniMsgs) return;
+  const chatOnly = messages.filter(m => m.role === 'user' || m.role === 'rich').slice(-4);
+  gameMiniMsgs.innerHTML = '';
+  if (chatOnly.length === 0) {
+    const empty = document.createElement('div');
+    empty.style.color = 'var(--muted)';
+    empty.textContent = '💬 아직 게임 중 대화가 없어요.';
+    gameMiniMsgs.appendChild(empty);
+    return;
+  }
+  chatOnly.forEach(m => {
+    const line = document.createElement('div');
+    const who = m.role === 'rich' ? '리치' : getFullName();
+    line.textContent = `${who}: ${m.text || '(사진)'}`;
+    gameMiniMsgs.appendChild(line);
+  });
+  gameMiniMsgs.scrollTop = gameMiniMsgs.scrollHeight;
+}
+
+gameMiniChatForm.addEventListener('submit', async e => {
+  e.preventDefault();
+  const txt = gameMiniChatInput.value.trim();
+  if (!txt) return;
+  gameMiniChatInput.value = '';
+  await sendMessage(txt);
+});
+
+// 보이스톡 (승인 기반 WebRTC)
+const voiceReqBtn = document.getElementById('voiceReqBtn');
+const voiceStatusBar = document.getElementById('voiceStatusBar');
+const voiceStatusText = document.getElementById('voiceStatusText');
+const voiceHangupBtn = document.getElementById('voiceHangupBtn');
+let lastVoiceSigId = 0;
+let rtcPeer = null;
+let rtcStream = null;
+let rtcAudioEl = null;
+
+async function postVoiceSig(type, data = null) {
+  if (!sbOnline) return;
+  await sbFetch('richtalk_messages', {
+    method: 'POST',
+    headers: { 'Prefer': 'return=representation' },
+    body: JSON.stringify({
+      room_id: getActiveRoomId(),
+      role: 'voice_sig',
+      text: JSON.stringify({ type, data, fromRole: getMyChatRole() })
+    })
+  });
+}
+
+function closeVoiceCall(msg = '') {
+  if (rtcPeer) { try { rtcPeer.close(); } catch {} rtcPeer = null; }
+  if (rtcStream) { rtcStream.getTracks().forEach(t => t.stop()); rtcStream = null; }
+  voiceStatusBar.classList.add('hidden');
+  if (msg) sendMessage(msg);
+}
+
+async function initRtcPeer() {
+  if (rtcPeer) return rtcPeer;
+  rtcPeer = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+  try {
+    rtcStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    rtcStream.getTracks().forEach(t => rtcPeer.addTrack(t, rtcStream));
+  } catch {
+    voiceStatusText.textContent = '⚠️ 마이크 권한이 차단되어 음성 연결을 할 수 없어요.';
+    return null;
+  }
+  rtcPeer.ontrack = ev => {
+    if (!rtcAudioEl) {
+      rtcAudioEl = document.createElement('audio');
+      rtcAudioEl.autoplay = true;
+      document.body.appendChild(rtcAudioEl);
+    }
+    rtcAudioEl.srcObject = ev.streams[0];
+    voiceStatusText.textContent = '🎙️ 보이스톡 연결됨! (통화 중)';
+  };
+  rtcPeer.onicecandidate = ev => {
+    if (ev.candidate) postVoiceSig('ice', ev.candidate);
+  };
+  return rtcPeer;
+}
+
+voiceReqBtn.addEventListener('click', async () => {
+  const myRole = getMyChatRole();
+  const myName = myRole === 'rich' ? '리치' : getFullName();
+  if (!sbOnline) {
+    voiceStatusBar.classList.remove('hidden');
+    voiceStatusText.textContent = '⚠️ 보이스톡 연결 승인은 웹 주소에서만 가능해요.';
+    return;
+  }
+  await sbFetch('richtalk_messages', {
+    method: 'POST',
+    headers: { 'Prefer': 'return=representation' },
+    body: JSON.stringify({
+      room_id: getActiveRoomId(),
+      role: 'voice_req',
+      text: JSON.stringify({ fromRole: myRole, fromName: myName })
+    })
+  });
+  voiceStatusBar.classList.remove('hidden');
+  voiceStatusText.textContent = '🎙️ 상대방 연결 승인 대기 중...';
+  await sbLoadMessages(getActiveRoomId(), true);
+});
+
+async function acceptVoiceCall() {
+  voiceStatusBar.classList.remove('hidden');
+  voiceStatusText.textContent = '🎙️ 연결 승인됨 · 마이크 준비 중...';
+  const pc = await initRtcPeer();
+  if (!pc) return;
+  const offer = await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  await postVoiceSig('offer', offer);
+}
+
+async function declineVoiceCall() {
+  await postVoiceSig('decline');
+  closeVoiceCall('❌ 보이스톡 요청을 거절했어요.');
+}
+
+async function handleVoiceSignal(v) {
+  if (v.type === 'decline') {
+    closeVoiceCall();
+    return;
+  }
+  if (v.type === 'bye') {
+    closeVoiceCall();
+    return;
+  }
+  if (v.type === 'offer') {
+    voiceStatusBar.classList.remove('hidden');
+    voiceStatusText.textContent = '🎙️ 상대방이 승인했어요! 연결 중...';
+    const pc = await initRtcPeer();
+    if (!pc) return;
+    await pc.setRemoteDescription(new RTCSessionDescription(v.data));
+    const ans = await pc.createAnswer();
+    await pc.setLocalDescription(ans);
+    await postVoiceSig('answer', ans);
+  } else if (v.type === 'answer' && rtcPeer) {
+    await rtcPeer.setRemoteDescription(new RTCSessionDescription(v.data));
+    voiceStatusText.textContent = '🎙️ 보이스톡 연결됨! (통화 중)';
+  } else if (v.type === 'ice' && rtcPeer && v.data) {
+    try { await rtcPeer.addIceCandidate(new RTCIceCandidate(v.data)); } catch {}
+  }
+}
+
+voiceHangupBtn.addEventListener('click', async () => {
+  await postVoiceSig('bye');
+  closeVoiceCall();
+});
 
 function updateWarnUI() {
   warnCounter.textContent = `경고 ${warns} / 3`;
@@ -2701,7 +3005,28 @@ function renderAdminBar() {
 
 // 기존 3번 탭 리스너 제거됨
 
-byeBtn.addEventListener('click', async () => {
+byeBtn.addEventListener('click', () => {
+  const rid = getActiveRoomId();
+  let targetName = getFullName();
+  if (sbOnline && sbRoomsCache.length > 0) {
+    const cur = sbRoomsCache.find(r => r.id === rid);
+    if (cur) targetName = cur.guest_name;
+  } else {
+    const cur = loadRooms().find(r => r.id === rid);
+    if (cur) targetName = cur.guestName;
+  }
+  banConfirmText.textContent = `${targetName}님을 강퇴하고 IP 차단하시겠습니까?`;
+  chatScreen.classList.add('hidden');
+  banConfirmModal.classList.remove('hidden');
+});
+
+banCancelBtn.addEventListener('click', () => {
+  banConfirmModal.classList.add('hidden');
+  chatScreen.classList.remove('hidden');
+});
+
+banConfirmBtn.addEventListener('click', async () => {
+  banConfirmModal.classList.add('hidden');
   if (sbOnline) {
     const rid = getActiveRoomId();
     const cur = sbRoomsCache.find(r => r.id === rid);
@@ -2756,6 +3081,7 @@ function openChat() {
   lobbyScreen.classList.add('hidden');
   profileScreen.classList.add('hidden');
   bannedScreen.classList.add('hidden');
+  mafiaScreen.classList.add('hidden');
   chatScreen.classList.remove('hidden');
   const p = getProfile();
   userBadge.textContent = p.mbti
@@ -3029,6 +3355,7 @@ gameTabs.forEach(tab => {
       initMafiaLobby();
       return;
     }
+    currentGameTab = t;
     gameTabs.forEach(b => b.classList.toggle('active', b === tab));
     tabFortress.classList.toggle('hidden', t !== 'fortress');
     tabOnecard.classList.toggle('hidden', t !== 'onecard');
@@ -3036,6 +3363,113 @@ gameTabs.forEach(tab => {
     if (t === 'fortress') drawFortress();
   });
 });
+
+const pvpModeBadge = document.getElementById('pvpModeBadge');
+const invitePvpBtn = document.getElementById('invitePvpBtn');
+
+function switchGameTab(t) {
+  currentGameTab = t;
+  gameTabs.forEach(b => b.classList.toggle('active', b.dataset.gtab === t));
+  tabFortress.classList.toggle('hidden', t !== 'fortress');
+  tabOnecard.classList.toggle('hidden', t !== 'onecard');
+  tabOmok.classList.toggle('hidden', t !== 'omok');
+  if (t === 'fortress') drawFortress();
+}
+
+function updatePvpBadge() {
+  if (!pvpModeBadge) return;
+  pvpModeBadge.textContent = pvp.active ? `⚔️ 1:1 실시간 (${getGameTitle(pvp.game)})` : '🤖 AI 연습';
+}
+
+invitePvpBtn.addEventListener('click', async () => {
+  const myRole = getMyChatRole();
+  const myName = myRole === 'rich' ? '리치' : getFullName();
+  const payload = { game: currentGameTab, fromRole: myRole, fromName: myName };
+  if (sbOnline) {
+    const rid = getActiveRoomId();
+    await sbFetch('richtalk_messages', {
+      method: 'POST',
+      headers: { 'Prefer': 'return=representation' },
+      body: JSON.stringify({ room_id: rid, role: 'game_invite', text: JSON.stringify(payload) })
+    });
+    await sbLoadMessages(rid, true);
+  } else {
+    messages.push({ role: 'game_invite', text: JSON.stringify(payload), time: nowTime() });
+    renderMessages();
+  }
+});
+
+async function acceptPvpInvite(game) {
+  const matchId = 'm_' + Date.now().toString(36);
+  let state = {};
+  if (game === 'omok') {
+    state = { grid: Array.from({ length: 9 }, () => Array(9).fill(0)), over: false, winner: '' };
+  } else if (game === 'onecard') {
+    const d = makeDeck();
+    state = {
+      deck: d.slice(11),
+      hands: { user: d.slice(0, 5), rich: d.slice(5, 10) },
+      top: d[10],
+      attack: 0,
+      over: false,
+      winner: ''
+    };
+  } else {
+    state = { hp: { user: 100, rich: 100 }, wind: Math.floor(Math.random() * 7) - 3, over: false, winner: '' };
+  }
+  await postPvpSync({ matchId, game, turn: 'user', state });
+}
+
+function applyPvpSync(payload) {
+  if (!payload || !payload.game || !payload.state) return;
+  pvp = { active: !payload.state.over, game: payload.game, turn: payload.turn, matchId: payload.matchId };
+  updatePvpBadge();
+  gamePanel.classList.remove('hidden');
+  switchGameTab(payload.game);
+  const myRole = getMyChatRole();
+  const myTurn = payload.turn === myRole;
+
+  if (payload.game === 'omok') {
+    omok.grid = payload.state.grid;
+    omok.over = !!payload.state.over;
+    if (omok.over) {
+      omokStatusText.textContent = `🏆 ${payload.state.winner} 승리!`;
+    } else {
+      omokStatusText.textContent = myTurn
+        ? `🟢 내 차례! (${myRole === 'user' ? '⚫ 흑돌' : '⚪ 백돌'})`
+        : `⏳ 상대방 차례 대기 중...`;
+    }
+    renderOmok();
+  } else if (payload.game === 'onecard') {
+    const rivalRole = myRole === 'user' ? 'rich' : 'user';
+    oc.deck = payload.state.deck || [];
+    oc.myHand = (payload.state.hands && payload.state.hands[myRole]) || [];
+    oc.aiHand = (payload.state.hands && payload.state.hands[rivalRole]) || [];
+    oc.top = payload.state.top;
+    oc.attack = payload.state.attack || 0;
+    oc.over = !!payload.state.over;
+    if (oc.over) {
+      ocStatusText.textContent = `🏆 ${payload.state.winner} 승리!`;
+    } else if (myTurn) {
+      ocStatusText.textContent = oc.attack > 0 ? `⚠️ 공격 +${oc.attack}장! 내 차례` : '🟢 내 차례! 카드를 내세요';
+    } else {
+      ocStatusText.textContent = '⏳ 상대방 차례 대기 중...';
+    }
+    renderOnecard();
+  } else if (payload.game === 'fortress') {
+    const rivalRole = myRole === 'user' ? 'rich' : 'user';
+    fort.dogHp = payload.state.hp ? payload.state.hp[myRole] : 100;
+    fort.catHp = payload.state.hp ? payload.state.hp[rivalRole] : 100;
+    fort.wind = payload.state.wind || 0;
+    fort.over = !!payload.state.over;
+    fort.busy = false;
+    fireBtn.disabled = fort.over || !myTurn;
+    fortHpText.textContent = `나 ${fort.dogHp} · 상대 ${fort.catHp} (${myTurn ? '내 턴!' : '상대 턴'})`;
+    fortWindText.textContent = `💨 바람: ${fort.wind > 0 ? `+${fort.wind}` : fort.wind}`;
+    updateItemUI();
+    drawFortress();
+  }
+}
 
 // 1) 🐶🐱 개냥트리스 (동그란 버튼 꾹 힘조절 + 아이템 3종 + 큰 캐릭터)
 const fortCanvas = document.getElementById('fortCanvas');
@@ -3217,6 +3651,23 @@ function launchProjectile(fromDog, angleDeg, powerPct, shotsLeft, isBig) {
           setTimeout(() => launchProjectile(true, angleDeg, powerPct, shotsLeft - 1, isBig), 220);
           return;
         }
+        if (pvp.active && pvp.game === 'fortress' && sbOnline) {
+          const myRole = getMyChatRole();
+          const rivalRole = myRole === 'user' ? 'rich' : 'user';
+          const myName = myRole === 'rich' ? '리치' : getFullName();
+          const over = fort.catHp <= 0 || fort.dogHp <= 0;
+          const nextWind = Math.floor(Math.random() * 7) - 3;
+          const hp = {};
+          hp[myRole] = fort.dogHp;
+          hp[rivalRole] = fort.catHp;
+          postPvpSync({
+            matchId: pvp.matchId,
+            game: 'fortress',
+            turn: rivalRole,
+            state: { hp, wind: nextWind, over, winner: over ? myName : '' }
+          });
+          return;
+        }
         if (fromDog) {
           const aiAngle = 42 + Math.floor(Math.random() * 14);
           const aiPower = Math.max(30, Math.min(95, 60 + fort.wind * 2 + (Math.floor(Math.random() * 18) - 9)));
@@ -3353,8 +3804,30 @@ function renderOnecard() {
     const red = c.s === '♥' || c.s === '♦';
     btn.className = `play-card ${red ? 'red' : ''} ${playable ? '' : 'disabled'}`;
     btn.innerHTML = `<span>${c.s}</span><span>${c.v}</span>`;
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       if (!playable || oc.over) return;
+      if (pvp.active && pvp.game === 'onecard' && sbOnline) {
+        const myRole = getMyChatRole();
+        if (pvp.turn !== myRole) return;
+        const rivalRole = myRole === 'user' ? 'rich' : 'user';
+        const myName = myRole === 'rich' ? '리치' : getFullName();
+        oc.myHand.splice(idx, 1);
+        oc.top = c;
+        if (c.v === '2') oc.attack += 2;
+        else if (c.v === 'A') oc.attack += 3;
+        else if (c.v === 'JOKER') oc.attack += 5;
+        const over = oc.myHand.length === 0;
+        const hands = {};
+        hands[myRole] = oc.myHand;
+        hands[rivalRole] = oc.aiHand;
+        await postPvpSync({
+          matchId: pvp.matchId,
+          game: 'onecard',
+          turn: rivalRole,
+          state: { deck: oc.deck, hands, top: oc.top, attack: oc.attack, over, winner: over ? myName : '' }
+        });
+        return;
+      }
       oc.myHand.splice(idx, 1);
       oc.top = c;
       if (c.v === '2') oc.attack += 2;
@@ -3404,8 +3877,26 @@ function aiOnecardTurn() {
   renderOnecard();
 }
 
-ocDrawBtn.addEventListener('click', () => {
+ocDrawBtn.addEventListener('click', async () => {
   if (oc.over) return;
+  if (pvp.active && pvp.game === 'onecard' && sbOnline) {
+    const myRole = getMyChatRole();
+    if (pvp.turn !== myRole) return;
+    const rivalRole = myRole === 'user' ? 'rich' : 'user';
+    const cnt = oc.attack > 0 ? oc.attack : 1;
+    for (let i = 0; i < cnt; i++) oc.myHand.push(drawOne());
+    oc.attack = 0;
+    const hands = {};
+    hands[myRole] = oc.myHand;
+    hands[rivalRole] = oc.aiHand;
+    await postPvpSync({
+      matchId: pvp.matchId,
+      game: 'onecard',
+      turn: rivalRole,
+      state: { deck: oc.deck, hands, top: oc.top, attack: 0, over: false, winner: '' }
+    });
+    return;
+  }
   const cnt = oc.attack > 0 ? oc.attack : 1;
   for (let i = 0; i < cnt; i++) oc.myHand.push(drawOne());
   oc.attack = 0;
@@ -3465,8 +3956,25 @@ function renderOmok() {
         st.className = `stone ${v === 1 ? 'black' : 'white'}`;
         btn.appendChild(st);
       }
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         if (omok.over || omok.grid[r][c] !== 0) return;
+        if (pvp.active && pvp.game === 'omok' && sbOnline) {
+          const myRole = getMyChatRole();
+          if (pvp.turn !== myRole) return;
+          const stone = myRole === 'user' ? 1 : 2;
+          const rivalRole = myRole === 'user' ? 'rich' : 'user';
+          const myName = myRole === 'rich' ? '리치' : getFullName();
+          omok.grid[r][c] = stone;
+          const over = checkFive(r, c, stone);
+          renderOmok();
+          await postPvpSync({
+            matchId: pvp.matchId,
+            game: 'omok',
+            turn: rivalRole,
+            state: { grid: omok.grid, over, winner: over ? myName : '' }
+          });
+          return;
+        }
         omok.grid[r][c] = 1;
         if (checkFive(r, c, 1)) {
           omok.over = true;
