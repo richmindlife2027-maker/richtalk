@@ -3396,6 +3396,7 @@ const incomingInviteText = document.getElementById('incomingInviteText');
 const incomingInviteAcceptBtn = document.getElementById('incomingInviteAcceptBtn');
 let lastSeenInviteRowId = 0;
 let pendingIncomingInvite = null;
+let pendingOutgoingInviteGame = '';
 let gamePresenceState = { user: 0, rich: 0 };
 
 async function sendGamePresence(isOpen) {
@@ -3434,6 +3435,11 @@ function applyGamePresenceRows(rows) {
 
 function updateGamePresenceUi() {
   if (!gamePresenceBar || !gamePresenceText) return;
+  if (pendingOutgoingInviteGame && !pvp.active) {
+    gamePresenceBar.style.cssText = 'margin-top:6px;padding:7px 10px;border-radius:10px;background:#eff6ff;border:1px solid #93c5fd;color:#1e40af;font-size:12px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:6px;';
+    gamePresenceText.textContent = `⏳ [${getGameTitle(pendingOutgoingInviteGame)}] 1:1 대결 초대를 보냈어요! 상대 수락 대기 중...`;
+    return;
+  }
   const now = Date.now();
   const userOn = gamePresenceState.user && (now - gamePresenceState.user) < 35000;
   const richOn = gamePresenceState.rich && (now - gamePresenceState.rich) < 35000;
@@ -3482,12 +3488,14 @@ toggleGameBtn.addEventListener('click', () => {
     renderGameMiniChat();
     sendGamePresence(true);
   } else {
+    pendingOutgoingInviteGame = '';
     sendGamePresence(false);
   }
 });
 
 closeGameBtn.addEventListener('click', () => {
   gamePanel.classList.add('hidden');
+  pendingOutgoingInviteGame = '';
   sendGamePresence(false);
 });
 
@@ -3531,12 +3539,10 @@ invitePvpBtn.addEventListener('click', async () => {
   const myRole = getMyChatRole();
   const myName = myRole === 'rich' ? '리치' : getFullName();
   const payload = { game: currentGameTab, fromRole: myRole, fromName: myName };
+  pendingOutgoingInviteGame = currentGameTab;
+  updateGamePresenceUi();
   invitePvpBtn.textContent = '⏳ 초대 보냄!';
   setTimeout(() => { invitePvpBtn.textContent = '⚔️ 1:1 대결 초대'; }, 2500);
-  if (gamePresenceBar && gamePresenceText) {
-    gamePresenceBar.style.cssText = 'margin-top:6px;padding:7px 10px;border-radius:10px;background:#eff6ff;border:1px solid #93c5fd;color:#1e40af;font-size:12px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:6px;';
-    gamePresenceText.textContent = `⏳ [${getGameTitle(currentGameTab)}] 1:1 대결 초대를 보냈어요! 상대 수락 대기 중...`;
-  }
   await sendGamePresence(true);
   if (sbOnline) {
     const rid = getActiveRoomId();
@@ -3577,6 +3583,7 @@ async function acceptPvpInvite(game) {
 
 function applyPvpSync(payload) {
   if (!payload || !payload.game || !payload.state) return;
+  pendingOutgoingInviteGame = '';
   pvp = { active: !payload.state.over, game: payload.game, turn: payload.turn, matchId: payload.matchId };
   updatePvpBadge();
   updateGamePresenceUi();
