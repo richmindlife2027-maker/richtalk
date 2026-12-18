@@ -1290,12 +1290,8 @@ body {
         <button id="clearBroadcastPhotoBtn" type="button" class="ghost-btn" style="min-height:24px;padding:0 8px;font-size:11px;">삭제</button>
       </div>
       <div id="broadcastStatus" style="font-size:12px;color:var(--accent-deep);font-weight:700;min-height:16px;"></div>
-      <div class="game-tabs" style="grid-template-columns:repeat(2,1fr);margin:4px 0;">
-        <button id="adminTabRooms" class="game-tab active" type="button">💬 1:1 방 목록</button>
-        <button id="adminTabMembers" class="game-tab" type="button">📋 가입자 프로필</button>
-      </div>
+      <button id="openMembersPageBtn" class="ghost-btn" type="button" style="width:100%;min-height:42px;background:var(--surface-2);color:var(--accent-deep);font-weight:800;">📋 가입자 목록 페이지 열기 (<span id="membersPageCount">1</span>명)</button>
       <div id="queueList" class="queue-list"></div>
-      <div id="memberProfileList" class="queue-list hidden"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
         <button id="addGuestRoomBtn" class="ghost-btn" type="button" style="background:var(--accent-soft);color:var(--accent-deep);">+ 새 손님 방 추가 (테스트)</button>
       </div>
@@ -1558,6 +1554,27 @@ body {
     </form>
   </section>
 
+  <!-- 6-2. 관리자 전용 가입자 목록 페이지 (회원은 볼 수 없음) -->
+  <section id="adminMembersScreen" class="profile-screen hidden">
+    <header class="sub-header">
+      <button id="closeMembersPageBtn" class="ghost-btn" type="button">← 로비</button>
+      <h2 style="font-size:16px;font-weight:800;">📋 가입자 목록 (관리자 전용)</h2>
+      <span id="membersScreenBadge" class="proto-pill">0명</span>
+    </header>
+    <div style="font-size:12.5px;color:var(--muted);padding:0 2px;">가입 순번(#1부터)대로 표시됩니다. 회원을 누르면 프로필을 자세히 볼 수 있어요.</div>
+    <div id="memberProfileList" class="queue-list" style="margin-top:4px;"></div>
+  </section>
+
+  <!-- 6-3. 가입자 프로필 상세 보기 모달 -->
+  <section id="memberDetailModal" class="banned-box hidden" style="text-align:left;align-items:stretch;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div id="memberDetailTitle" style="font-size:17px;font-weight:800;">👤 회원 프로필</div>
+      <button id="closeMemberDetailBtn" class="ghost-btn" type="button">닫기</button>
+    </div>
+    <div id="memberDetailBody" style="background:var(--surface-2);border:1px solid var(--border);border-radius:14px;padding:14px;font-size:13.5px;line-height:1.7;white-space:pre-line;"></div>
+    <button id="memberDetailEnterBtn" class="primary-btn" type="button">💬 이 회원 1:1 방 들어가기</button>
+  </section>
+
   <!-- 6. 관리자 PIN 입력 모달 (1번 탭) -->
   <section id="adminPinModal" class="banned-box hidden">
     <div style="font-size:36px;">🔑</div>
@@ -1788,9 +1805,17 @@ const clearBroadcastPhotoBtn = document.getElementById('clearBroadcastPhotoBtn')
 const adminPhotoInput = document.getElementById('adminPhotoInput');
 const adminOnlineCount = document.getElementById('adminOnlineCount');
 const adminChatOnline = document.getElementById('adminChatOnline');
-const adminTabRooms = document.getElementById('adminTabRooms');
-const adminTabMembers = document.getElementById('adminTabMembers');
+const adminMembersScreen = document.getElementById('adminMembersScreen');
+const openMembersPageBtn = document.getElementById('openMembersPageBtn');
+const closeMembersPageBtn = document.getElementById('closeMembersPageBtn');
+const membersPageCount = document.getElementById('membersPageCount');
+const membersScreenBadge = document.getElementById('membersScreenBadge');
 const memberProfileList = document.getElementById('memberProfileList');
+const memberDetailModal = document.getElementById('memberDetailModal');
+const memberDetailTitle = document.getElementById('memberDetailTitle');
+const memberDetailBody = document.getElementById('memberDetailBody');
+const closeMemberDetailBtn = document.getElementById('closeMemberDetailBtn');
+const memberDetailEnterBtn = document.getElementById('memberDetailEnterBtn');
 const addGuestRoomBtn = document.getElementById('addGuestRoomBtn');
 const goLobbyBtn = document.getElementById('goLobbyBtn');
 
@@ -2020,6 +2045,8 @@ function showBannedScreen() {
   chatScreen.classList.add('hidden');
   profileScreen.classList.add('hidden');
   mafiaScreen.classList.add('hidden');
+  adminMembersScreen.classList.add('hidden');
+  memberDetailModal.classList.add('hidden');
   adminPinModal.classList.add('hidden');
   bannedScreen.classList.remove('hidden');
 }
@@ -2091,24 +2118,108 @@ function openRoomById(roomId) {
   openChat();
 }
 
+let cachedMetaMap = {};
+let selectedMemberRoomId = '';
+
+function openMemberDetail(r, idx, meta) {
+  selectedMemberRoomId = r.id;
+  const joined = r.created_at ? formatDbTime(r.created_at) : '-';
+  const birthText = r.birth_year ? `${r.birth_year}년생` : '미입력';
+  memberDetailTitle.textContent = `👤 #${idx + 1} ${r.guest_name || r.guestName}님`;
+  memberDetailBody.textContent = [
+    `• 가입 순번: #${idx + 1}`,
+    `• 출생연도: ${birthText}`,
+    `• MBTI: ${r.mbti || '미선택'}`,
+    `• 가입 시각: ${joined}`,
+    `• IP: ${r.ip_hint || r.ip || '-'}`,
+    `• 🎵 오노추: ${meta.onochuu || '미작성'}`,
+    `• ✨ 관심사: ${meta.interests || '미작성'}`,
+    `• 🍪 좋아하는 간식: ${meta.snack || '미작성'}`,
+    `• 📝 메모: ${meta.memo || '미작성'}`
+  ].join('\n');
+  adminMembersScreen.classList.add('hidden');
+  memberDetailModal.classList.remove('hidden');
+}
+
+async function renderMembersPage() {
+  const isAdmin = localStorage.getItem(KEYS.adminMode) === 'true';
+  if (!isAdmin) return;
+  let rooms = sbOnline ? (await sbLoadRooms() || []) : ensureMyRoom();
+  if (sbOnline) {
+    const metaRows = await sbFetch('richtalk_messages?role=eq.profile_meta&select=room_id,text,id&order=id.desc');
+    cachedMetaMap = {};
+    if (Array.isArray(metaRows)) {
+      metaRows.forEach(m => {
+        if (!cachedMetaMap[m.room_id]) {
+          try { cachedMetaMap[m.room_id] = JSON.parse(m.text || '{}'); } catch {}
+        }
+      });
+    }
+  }
+  membersScreenBadge.textContent = `${rooms.length}명`;
+  memberProfileList.innerHTML = '';
+  rooms.forEach((r, idx) => {
+    const name = r.guest_name || r.guestName || '회원';
+    const meta = cachedMetaMap[r.id] || {};
+    const birthText = r.birth_year ? `${r.birth_year}년생` : '';
+    const row = document.createElement('div');
+    row.className = 'queue-item';
+    row.style.cursor = 'pointer';
+
+    const info = document.createElement('div');
+    info.style.cssText = 'min-width:0;flex:1;';
+    const line1 = document.createElement('div');
+    line1.textContent = `#${idx + 1} ${name}님${r.mbti ? ` (${r.mbti})` : ''}`;
+    const line2 = document.createElement('div');
+    line2.className = 'queue-sub';
+    line2.textContent = `${birthText ? birthText + ' · ' : ''}IP: ${r.ip_hint || r.ip || '-'}`;
+    info.appendChild(line1);
+    info.appendChild(line2);
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'mini-link-btn';
+    btn.textContent = '👤 프로필 보기';
+    btn.addEventListener('click', ev => {
+      ev.stopPropagation();
+      openMemberDetail(r, idx, meta);
+    });
+    row.addEventListener('click', () => openMemberDetail(r, idx, meta));
+
+    row.appendChild(info);
+    row.appendChild(btn);
+    memberProfileList.appendChild(row);
+  });
+}
+
+openMembersPageBtn.addEventListener('click', async () => {
+  if (localStorage.getItem(KEYS.adminMode) !== 'true') return;
+  lobbyScreen.classList.add('hidden');
+  memberDetailModal.classList.add('hidden');
+  adminMembersScreen.classList.remove('hidden');
+  await renderMembersPage();
+});
+
+closeMembersPageBtn.addEventListener('click', openLobby);
+
+closeMemberDetailBtn.addEventListener('click', () => {
+  memberDetailModal.classList.add('hidden');
+  adminMembersScreen.classList.remove('hidden');
+});
+
+memberDetailEnterBtn.addEventListener('click', () => {
+  if (selectedMemberRoomId) openRoomById(selectedMemberRoomId);
+});
+
 async function renderLobbyFromServer() {
   const rooms = await sbLoadRooms();
   if (!rooms) return;
-  const metaRows = await sbFetch('richtalk_messages?role=eq.profile_meta&select=room_id,text,id&order=id.desc');
-  const metaMap = {};
-  if (Array.isArray(metaRows)) {
-    metaRows.forEach(m => {
-      if (!metaMap[m.room_id]) {
-        try { metaMap[m.room_id] = JSON.parse(m.text || '{}'); } catch {}
-      }
-    });
-  }
   const isAdmin = localStorage.getItem(KEYS.adminMode) === 'true';
   lobbyAdminPanel.classList.toggle('hidden', !isAdmin);
   queueCountText.textContent = String(rooms.length);
+  membersPageCount.textContent = String(rooms.length);
   adminOnlineCount.textContent = `👥 접속자 ${rooms.length} / 10`;
   queueList.innerHTML = '';
-  memberProfileList.innerHTML = '';
 
   rooms.forEach((r, idx) => {
     const div = document.createElement('div');
@@ -2123,53 +2234,8 @@ async function renderLobbyFromServer() {
     `;
     div.addEventListener('click', () => openRoomById(r.id));
     queueList.appendChild(div);
-
-    const meta = metaMap[r.id] || {};
-    const joined = r.created_at ? formatDbTime(r.created_at) : '-';
-    const birthText = r.birth_year ? `${r.birth_year}년생` : '미입력';
-    const card = document.createElement('div');
-    card.className = 'queue-item';
-    card.style.flexDirection = 'column';
-    card.style.alignItems = 'stretch';
-    card.style.gap = '6px';
-
-    const topRow = document.createElement('div');
-    topRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;';
-    const titleEl = document.createElement('div');
-    titleEl.style.cssText = 'font-weight:800;font-size:13.5px;';
-    titleEl.textContent = `#${idx + 1} ${r.guest_name}님 · ${birthText}${r.mbti ? ` · ${r.mbti}` : ''}`;
-    const enterBtnEl = document.createElement('button');
-    enterBtnEl.type = 'button';
-    enterBtnEl.className = 'mini-link-btn';
-    enterBtnEl.textContent = '💬 방 입장';
-    enterBtnEl.addEventListener('click', () => openRoomById(r.id));
-    topRow.appendChild(titleEl);
-    topRow.appendChild(enterBtnEl);
-
-    const detailEl = document.createElement('div');
-    detailEl.className = 'queue-sub';
-    detailEl.style.cssText = 'line-height:1.5;white-space:pre-line;';
-    detailEl.textContent = `가입: ${joined} · IP: ${r.ip_hint || '-'}\n🎵 오노추: ${meta.onochuu || '미작성'}\n✨ 관심사: ${meta.interests || '미작성'} · 🍪 간식: ${meta.snack || '미작성'}\n📝 메모: ${meta.memo || '미작성'}`;
-
-    card.appendChild(topRow);
-    card.appendChild(detailEl);
-    memberProfileList.appendChild(card);
   });
 }
-
-adminTabRooms.addEventListener('click', () => {
-  adminTabRooms.classList.add('active');
-  adminTabMembers.classList.remove('active');
-  queueList.classList.remove('hidden');
-  memberProfileList.classList.add('hidden');
-});
-
-adminTabMembers.addEventListener('click', () => {
-  adminTabMembers.classList.add('active');
-  adminTabRooms.classList.remove('active');
-  memberProfileList.classList.remove('hidden');
-  queueList.classList.add('hidden');
-});
 
 function openLobby() {
   if (isBanned()) {
@@ -2180,6 +2246,8 @@ function openLobby() {
   chatScreen.classList.add('hidden');
   profileScreen.classList.add('hidden');
   mafiaScreen.classList.add('hidden');
+  adminMembersScreen.classList.add('hidden');
+  memberDetailModal.classList.add('hidden');
   adminPinModal.classList.add('hidden');
   bannedScreen.classList.add('hidden');
   lobbyScreen.classList.remove('hidden');
@@ -2200,6 +2268,7 @@ function openLobby() {
     return;
   }
   queueCountText.textContent = String(rooms.length);
+  membersPageCount.textContent = String(rooms.length);
   adminOnlineCount.textContent = `👥 접속자 ${rooms.length} / 10`;
   queueList.innerHTML = '';
 
