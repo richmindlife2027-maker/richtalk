@@ -1557,7 +1557,7 @@ body {
     <div style="font-size:44px;">🚫</div>
     <h2>접속이 제한되었어요</h2>
     <p id="bannedReasonText">운영 원칙 위반으로 퇴장 처리되어<br>해당 IP에서는 다시 입장할 수 없습니다.</p>
-    <button id="demoUnbanBtn" class="ghost-btn" type="button" style="margin-top:8px;">(테스트용) 차단 해제 후 돌아가기</button>
+    <button id="demoUnbanBtn" class="ghost-btn hidden" type="button" style="margin-top:8px;">(관리자용) 차단 해제 후 돌아가기</button>
   </section>
 
   <!-- 5. 6인 마피아 게임방 (접속자 부족 시 AI 자동 충원) -->
@@ -2028,8 +2028,11 @@ async function sbCheckAndInit() {
   }
 }
 
+const LEGACY_TEST_IP = '192.0.2.127';
+
 async function sbCheckBanned() {
   if (!sbOnline) return false;
+  if (localStorage.getItem(KEYS.adminMode) === 'true') return false;
   const ip = getClientIp();
   const rows = await sbFetch(`richtalk_banned?ip_hint=eq.${encodeURIComponent(ip)}&select=ip_hint`);
   if (Array.isArray(rows) && rows.length > 0) {
@@ -2040,6 +2043,22 @@ async function sbCheckBanned() {
     }
     showBannedScreen();
     return true;
+  }
+  if (Array.isArray(rows) && rows.length === 0 && ip === LEGACY_TEST_IP) {
+    // 예전 테스트용 차단 기록이 DB에 없을 때만 localStorage의 잔여 기록을 1회 정리
+    const list = getBannedIps();
+    if (list.includes(LEGACY_TEST_IP)) {
+      localStorage.setItem(KEYS.bannedIps, JSON.stringify(list.filter(x => x !== LEGACY_TEST_IP)));
+      if (!bannedScreen.classList.contains('hidden')) {
+        bannedScreen.classList.add('hidden');
+        if (localStorage.getItem(KEYS.entered) === 'true' && localStorage.getItem(KEYS.nick)) {
+          openLobby();
+        } else {
+          gateScreen.classList.remove('hidden');
+          updateGatePreview();
+        }
+      }
+    }
   }
   return false;
 }
@@ -2172,7 +2191,9 @@ function startSyncLoop() {
 function getClientIp() {
   let ip = localStorage.getItem(KEYS.clientIp);
   if (!ip) {
-    ip = `192.0.2.${Math.floor(10 + Math.random() * 200)}`;
+    let num = Math.floor(10 + Math.random() * 200);
+    if (num === 127) num = 126; // 예전 테스트 차단 IP(192.0.2.127) 재사용 방지
+    ip = `192.0.2.${num}`;
     localStorage.setItem(KEYS.clientIp, ip);
   }
   return ip;
@@ -2187,6 +2208,7 @@ function getBannedIps() {
 }
 
 function isBanned() {
+  if (localStorage.getItem(KEYS.adminMode) === 'true') return false;
   return getBannedIps().includes(getClientIp());
 }
 
@@ -2201,6 +2223,7 @@ function showBannedScreen() {
   memberDetailModal.classList.add('hidden');
   banConfirmModal.classList.add('hidden');
   adminPinModal.classList.add('hidden');
+  demoUnbanBtn.classList.toggle('hidden', localStorage.getItem(KEYS.adminMode) !== 'true');
   bannedScreen.classList.remove('hidden');
 }
 
@@ -2630,6 +2653,7 @@ try {
   const params = new URLSearchParams(window.location.search);
   if (params.get('host') === ADMIN_CODE) {
     localStorage.setItem(KEYS.adminMode, 'true');
+    localStorage.setItem(KEYS.bannedIps, '[]');
   }
 } catch {}
 
@@ -3186,32 +3210,47 @@ function renderAdminBar() {
 
 // 기존 3번 탭 리스너 제거됨
 
-byeBtn.addEventListener('click', () => {
+function getBanTarget() {
   const rid = getActiveRoomId();
-  let targetName = getFullName();
   if (sbOnline && sbRoomsCache.length > 0) {
     const cur = sbRoomsCache.find(r => r.id === rid);
-    if (cur) targetName = cur.guest_name;
-  } else {
-    const cur = loadRooms().find(r => r.id === rid);
-    if (cur) targetName = cur.guestName;
+    return { rid, name: cur ? cur.guest_name : getFullName(), ip: cur ? cur.ip_hint : getClientIp() };
   }
-  banConfirmText.textContent = `${targetName}님을 강퇴하고 IP 차단하시겠습니까?`;
+  const cur = loadRooms().find(r => r.id === rid);
+  return { rid, name: cur ? cur.guestName : getFullName(), ip: cur ? cur.ip : getClientIp() };
+}
+
+byeBtn.addEventListener('click', () => {
+  const isAdmin = localStorage.getItem(KEYS.adminMode) === 'true';
+  const target = getBanTarget();
+  if (isAdmin && target.ip === getClientIp()) {
+    banConfirmText.textContent = `본인 IP(${target.ip})는 차단할 수 없어요. 회원의 1:1 방에서만 강퇴할 수 있습니다.`;
+    banConfirmBtn.classList.add('hidden');
+  } else {
+    banConfirmBtn.classList.remove('hidden');
+    banConfirmText.textContent = `${target.name}님을 강퇴하고 IP 차단하시겠습니까?`;
+  }
   chatScreen.classList.add('hidden');
   banConfirmModal.classList.remove('hidden');
 });
 
 banCancelBtn.addEventListener('click', () => {
+  banConfirmBtn.classList.remove('hidden');
   banConfirmModal.classList.add('hidden');
   chatScreen.classList.remove('hidden');
 });
 
 banConfirmBtn.addEventListener('click', async () => {
   banConfirmModal.classList.add('hidden');
+  const isAdmin = localStorage.getItem(KEYS.adminMode) === 'true';
+  const target = getBanTarget();
+  if (isAdmin && target.ip === getClientIp()) {
+    openLobby();
+    return;
+  }
   if (sbOnline) {
-    const rid = getActiveRoomId();
-    const cur = sbRoomsCache.find(r => r.id === rid);
-    const ip = cur ? cur.ip_hint : getClientIp();
+    const rid = target.rid;
+    const ip = target.ip;
     await sbFetch('richtalk_banned?on_conflict=ip_hint', {
       method: 'POST',
       headers: { 'Prefer': 'resolution=merge-duplicates' },
@@ -3223,9 +3262,8 @@ banConfirmBtn.addEventListener('click', async () => {
     return;
   }
   const rooms = loadRooms();
-  const rid = getActiveRoomId();
-  const cur = rooms.find(r => r.id === rid);
-  const ip = cur ? cur.ip : getClientIp();
+  const rid = target.rid;
+  const ip = target.ip;
   const list = getBannedIps();
   if (!list.includes(ip)) {
     list.push(ip);
@@ -3240,13 +3278,17 @@ banConfirmBtn.addEventListener('click', async () => {
   }
 });
 
-demoUnbanBtn.addEventListener('click', () => {
+demoUnbanBtn.addEventListener('click', async () => {
+  if (localStorage.getItem(KEYS.adminMode) !== 'true') return;
   const ip = getClientIp();
+  if (sbOnline) {
+    await sbFetch(`richtalk_banned?ip_hint=eq.${encodeURIComponent(ip)}`, { method: 'DELETE' });
+  }
   const list = getBannedIps().filter(x => x !== ip);
   localStorage.setItem(KEYS.bannedIps, JSON.stringify(list));
   bannedScreen.classList.add('hidden');
   if (localStorage.getItem(KEYS.entered) === 'true' && localStorage.getItem(KEYS.nick)) {
-    openChat();
+    openLobby();
   } else {
     gateScreen.classList.remove('hidden');
     updateGatePreview();
